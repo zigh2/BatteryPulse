@@ -202,7 +202,7 @@ jobs:
 
       - name: Upload APK as workflow artifact
         if: steps.zip.outputs.found == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: BatteryPulse-apk
           path: dist/*.apk
