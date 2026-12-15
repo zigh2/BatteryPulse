@@ -250,4 +250,91 @@
     <string name="weekly_text">اضغط لفتح ملف PDF</string>
     <string name="weekly_share">مشاركة</string>
     <string name="widget_desc">مستوى البطارية والحالة والوقت المتبقي</string>
+
+    <!-- 0.04: rating, capacity details, setup checklist -->
+    <string name="action_save">حفظ</string>
+    <string name="action_edit">تعديل</string>
+    <string name="action_done">تم</string>
+    <string name="action_use_auto">استخدام التلقائي</string>
+    <string name="design_dialog_hint">اكتب سعة البطارية بالمللي أمبير ساعة (mAh)، مثل 5000. تجدها مكتوبة على البطارية أو في مواصفات الهاتف.</string>
+    <string name="design_detected">الهاتف يُبلغ عن %1$d mAh.</string>
+    <string name="design_range_error">أدخل قيمة بين 500 و30000.</string>
+    <string name="sec_rating">تقييم البطارية</string>
+    <string name="rating_score">%1$d / 100</string>
+    <string name="rating_poor">ضعيف</string>
+    <string name="rating_fair">مقبول</string>
+    <string name="rating_good">جيد</string>
+    <string name="rating_excellent">ممتاز</string>
+    <string name="rating_hint">تقدير مبني على آخر 30 يوماً والسعة المقاسة، ويتحسن كلما تجمعت بيانات أكثر.</string>
+    <string name="rating_needs_data">لا بيانات كافية للتقييم بعد</string>
+    <string name="factor_capacity">صحة السعة</string>
+    <string name="factor_thermal">الحرارة</string>
+    <string name="factor_full_hold" formatted="false">البقاء عند 100%</string>
+    <string name="factor_deep">التفريغ العميق</string>
+    <string name="factor_cycles">تآكل الدورات</string>
+    <string name="advice_capacity" formatted="false">انخفضت السعة بوضوح. تجنّب الحرارة وتفريغ البطارية كلياً، وفكّر في تبديلها عندما تقترب الصحة من 80%.</string>
+    <string name="advice_thermal">قضت البطارية وقتاً طويلاً ساخنة. لا تشحن تحت الوسادة أو في الشمس، وانزع الغطاء السميك أثناء الشحن.</string>
+    <string name="advice_full_hold" formatted="false">يبقى الهاتف عند 100% على الشاحن وقتاً طويلاً. فعّل تنبيه حد الشحن من الإعدادات أو افصل الشاحن مبكراً.</string>
+    <string name="advice_deep" formatted="false">تنخفض البطارية كثيراً إلى 5% أو أقل. اشحن مبكراً، ويفضّل قبل أن تنزل عن 20%.</string>
+    <string name="advice_cycles">عدد دورات الشحن كبير حتى الآن. هذا تآكل طبيعي، ومن المتوقع أن تواصل السعة انخفاضها ببطء.</string>
+    <string name="kv_capacity_range">مدى السعة المقاسة</string>
+    <string name="capacity_range_value">%1$d – %2$d mAh · %3$d قياسات</string>
+    <string name="kv_capacity_confidence">موثوقية القياس</string>
+    <string name="conf_low">منخفضة</string>
+    <string name="conf_mid">متوسطة</string>
+    <string name="conf_high">عالية</string>
+    <string name="capacity_source_current">تقدير من التيار × الزمن لأن هذا الهاتف لا يُبلغ عن عدّاد الشحن. أقل دقة.</string>
+    <string name="kv_capacity_trend">اتجاه السعة</string>
+    <string name="trend_value">%1$s شهرياً</string>
+    <string name="kv_months_to_80" formatted="false">المدة حتى بلوغ صحة 80%</string>
+    <string name="months_value">نحو %1$s شهراً</string>
+    <string name="months_reached">تم بلوغه</string>
+    <string name="kv_charge_speed_ma">معدل الشحن (جهة البطارية)</string>
+    <string name="kv_discharge_ma">معدل الاستهلاك (جهة البطارية)</string>
+    <string name="kv_avg_power">متوسط القدرة</string>
+    <string name="kv_est_full" formatted="false">زمن الشحن من 0 إلى 100% (تقدير)</string>
+    <string name="kv_full_hold" formatted="false">المدة عند 100% على الشاحن</string>
+    <string name="kv_deep" formatted="false">تفريغ عميق (5% أو أقل)</string>
+    <string name="kv_time_hot">المدة عند 40 °C أو أكثر</string>
+    <string name="kv_time_very_hot">المدة عند 45 °C أو أكثر</string>
+    <string name="setup_title">الإعداد</string>
+    <string name="setup_intro">يوقف أندرويد وبعض الشركات المصنِّعة التطبيقات التي تعمل في الخلفية. كل بند أدناه يجعل التتبع أوثق.</string>
+    <string name="setup_banner">إعداد مطلوب: %1$d</string>
+    <string name="setup_banner_text">قد يتوقف التتبع أو لا تظهر التنبيهات حتى تُعالج هذه الأمور.</string>
+    <string name="setup_open">فتح الإعداد</string>
+    <string name="setup_all_ok">كل الصلاحيات اللازمة ممنوحة</string>
+    <string name="setup_ok">مسموح</string>
+    <string name="setup_missing">يحتاج إجراءً</string>
+    <string name="setup_optional">اختياري</string>
+    <string name="setup_manual">تحقق يدوياً</string>
+    <string name="setup_notif_title">الإشعارات</string>
+    <string name="setup_notif_desc">مطلوبة لإشعار التتبع وللتنبيهات (الامتلاء والانخفاض والحرارة). وبدونها قد يوقف أندرويد الخدمة أبكر.</string>
+    <string name="setup_notif_blocked">الإشعارات مغلقة لـ BatteryPulse في إعدادات النظام.</string>
+    <string name="setup_notif_allow">السماح بالإشعارات</string>
+    <string name="setup_notif_settings">فتح إعدادات الإشعارات</string>
+    <string name="setup_battery_title">استخدام البطارية دون قيود</string>
+    <string name="setup_battery_desc">يمنع أندرويد من إيقاف المسجِّل ويتيح له إعادة التشغيل بنفسه بعد إغلاقه.</string>
+    <string name="setup_battery_allow">السماح</string>
+    <string name="setup_bg_title">نشاط الخلفية مقيَّد</string>
+    <string name="setup_bg_desc">في صفحة بطارية التطبيق اختر «دون قيود».</string>
+    <string name="setup_open_app">فتح إعدادات التطبيق</string>
+    <string name="setup_oem_title">التشغيل التلقائي وقفل التطبيق (%1$s)</string>
+    <string name="setup_oem_desc">لدى شركة هاتفك منظِّف خاص بها. اسمح لـ BatteryPulse بالتشغيل التلقائي أو العمل في الخلفية، وثبّت التطبيق (قفل) في قائمة التطبيقات الأخيرة.</string>
+    <string name="setup_oem_open">فتح إعدادات الشركة</string>
+    <string name="setup_oem_done">أنجزت ذلك</string>
+    <string name="setup_admin_title">مدير الجهاز (اختياري)</string>
+    <string name="setup_admin_desc">لا يمنح التطبيق أي تحكم بهاتفك. أثره الوحيد أن أندرويد يعطّل «الإيقاف الإجباري» و«إلغاء التثبيت» لـ BatteryPulse إلى أن تزيل هذه الصلاحية. ولا يمنع منظِّف الشركة المصنِّعة بمفرده.</string>
+    <string name="setup_admin_enable">تفعيل</string>
+    <string name="setup_admin_remove">إزالة</string>
+    <string name="setup_admin_explain">لا يطلب BatteryPulse أي سياسات. التفعيل يمنع «الإيقاف الإجباري» و«إلغاء التثبيت» فقط إلى أن تُزال الصلاحية.</string>
+    <string name="setup_track_title">حالة التتبع</string>
+    <string name="setup_track_ok">يعمل · آخر تسجيل قبل %1$s</string>
+    <string name="setup_track_stale">توقف التسجيل منذ %1$s</string>
+    <string name="setup_track_off">التتبع متوقف</string>
+    <string name="setup_track_restart">إعادة تشغيل التتبع</string>
+    <string name="setup_cap_title">سعة البطارية</string>
+    <string name="setup_cap_desc">تُستخدم لحساب صحة البطارية. اكتبها إن كان هاتفك لا يُبلغ بها.</string>
+    <string name="setup_how_title">كيف يبقى التتبع يعمل</string>
+    <string name="setup_how_desc">خدمة أمامية، ومنبّه لإعادة التشغيل كل 10 دقائق، ومهمة خلفية دورية تبقى بعد إعادة تشغيل الهاتف، وإعادة تشغيل تلقائية عند إغلاق التطبيق من القائمة، وتشغيل بعد إعادة تشغيل الهاتف.</string>
+    <string name="set_open_setup">فتح قائمة الإعداد</string>
 </resources>

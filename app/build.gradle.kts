@@ -6,10 +6,15 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// The single source of truth for the version is the VERSION file at the repo root.
-val appVersionName: String = rootProject.file("VERSION")
-    .takeIf { it.exists() }?.readText()?.trim().orEmpty().ifBlank { "0.01" }
-val appVersionCode: Int = (providers.gradleProperty("appVersionCode").orNull ?: "1").toInt()
+// The version lives in the VERSION file at the repo root (for example "0.03").
+// versionCode = major * 10000 + minor * 100 + patch, so it always grows with the version and does not depend on
+// the build number. The release workflow and the CI hygiene check apply the same limits.
+val appVersionName: String = rootProject.file("VERSION").readText().trim()
+val versionParts = appVersionName.split(".").map { it.toInt() }
+require(versionParts.size in 2..3 && versionParts.drop(1).all { it in 0..99 }) {
+    "VERSION must look like 1.2 or 1.2.3, with minor and patch numbers up to 99 (got '$appVersionName')"
+}
+val appVersionCode: Int = versionParts[0] * 10000 + versionParts.getOrElse(1) { 0 } * 100 + versionParts.getOrElse(2) { 0 }
 
 base.archivesName.set("BatteryPulse-v$appVersionName")
 

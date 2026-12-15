@@ -1,0 +1,272 @@
+name: Release
+
+# Three ways to publish a version. All of them end in a GitHub Release with a direct-download APK.
+#
+#  A) New project files reach main (GitHub Zip Sync, plain git, a web upload...):
+#     the workflow builds that state and publishes it when its version has no release yet.
+#     The version comes from the VERSION file.
+#  B) A zip is dropped into  incoming/  (for example BatteryPulse-v0.03.zip): the workflow
+#     replaces the project with it, builds, commits the new state, removes the zip and publishes.
+#  C) By hand from the Actions tab: leave "zip" empty to release the project as it is.
+#
+# See incoming/README.md.
+
+on:
+  push:
+    branches: [main]
+    paths: ["incoming/*.zip", "VERSION", "app/build.gradle.kts"]
+  workflow_dispatch:
+    inputs:
+      zip:
+        description: "Zip file name inside incoming/ (leave empty to release the project as it is)"
+        required: false
+      force:
+        description: "Rebuild and re-upload the APK even if this version is already released"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Decide what to release
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+          INPUT_ZIP: ${{ inputs.zip }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          set -euo pipefail
+          ZERO=0000000000000000000000000000000000000000
+
+          # 1. Is there a zip to consume?
+          NAME=""
+          if [ -n "${INPUT_ZIP:-}" ]; then
+            NAME="$INPUT_ZIP"
+          elif [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+            CHANGED=""
+            if [ -n "${BEFORE:-}" ] && [ "$BEFORE" != "$ZERO" ]; then
+              CHANGED=$(git diff --name-only --diff-filter=AM "$BEFORE" "$GITHUB_SHA" -- 'incoming/*.zip' || true)
+            else
+              CHANGED=$(ls incoming/*.zip 2>/dev/null || true)
+            fi
+            NAME=$(echo "$CHANGED" | sed 's#.*/##' | grep -v '^$' | sort -V | tail -n1 || true)
+          fi
+
+          # 2. Which version?
+          if [ -n "$NAME" ]; then
+            MODE=zip
+            ZIP="incoming/$NAME"
+            if [ ! -f "$ZIP" ]; then echo "::error::$ZIP not found"; exit 1; fi
+            # VERSION file at the top of the zip, or inside a single wrapper folder, else the zip name.
+            VERSION=$(unzip -p "$ZIP" VERSION 2>/dev/null | head -n1 | tr -d '[:space:]' | sed 's/^[vV]//' || true)
+            if [ -z "$VERSION" ]; then
+              INNER=$(unzip -Z1 "$ZIP" | grep -E '^[^/]+/VERSION$' | head -n1 || true)
+              if [ -n "$INNER" ]; then
+                VERSION=$(unzip -p "$ZIP" "$INNER" | head -n1 | tr -d '[:space:]' | sed 's/^[vV]//' || true)
+              fi
+            fi
+            if [ -z "$VERSION" ]; then
+              VERSION=$(echo "$NAME" | grep -oE 'v[0-9]+([._][0-9]+){1,2}' | tail -n1 | sed 's/^v//; s/_/./g' || true)
+            fi
+          else
+            MODE=repo
+            ZIP=""
+            VERSION=""
+            if [ -f VERSION ]; then
+              VERSION=$(head -n1 VERSION | tr -d '[:space:]' | sed 's/^[vV]//')
+            fi
+            if [ -z "$VERSION" ]; then
+              echo "::error::No version found: add a VERSION file (for example 0.03)"
+              exit 1
+            fi
+          fi
+          if ! echo "$VERSION" | grep -qE '^[0-9]+(\.[0-9]+){1,2}$'; then
+            echo "::error::No valid version found (a VERSION file or a name like BatteryPulse-v0.03.zip). Got: '$VERSION'"
+            exit 1
+          fi
+          IFS=. read -r MAJOR MINOR PATCH <<< "$VERSION"
+          if [ $(( 10#${MINOR:-0} )) -gt 99 ] || [ $(( 10#${PATCH:-0} )) -gt 99 ]; then
+            echo "::error::Minor and patch numbers must be 99 or less (got $VERSION): the Android versionCode is major*10000 + minor*100 + patch"
+            exit 1
+          fi
+          CODE=$(( 10#$MAJOR * 10000 + 10#${MINOR:-0} * 100 + 10#${PATCH:-0} ))
+          TAG="v$VERSION"
+
+          # 3. Releasing the project as it is: do nothing when this version is already published.
+          FOUND=true
+          if [ "$MODE" = "repo" ] && [ "${FORCE:-false}" != "true" ] && gh release view "$TAG" >/dev/null 2>&1; then
+            FOUND=false
+            echo "Release $TAG already exists; nothing to do. (Bump VERSION, or run by hand with force.)"
+          fi
+
+          {
+            echo "found=$FOUND"
+            echo "mode=$MODE"
+            echo "zip=$ZIP"
+            echo "name=$NAME"
+            echo "version=$VERSION"
+            echo "code=$CODE"
+            echo "tag=$TAG"
+          } >> "$GITHUB_OUTPUT"
+          echo "Mode: $MODE, version: $VERSION (code $CODE), release needed: $FOUND"
+
+      - name: Replace the project with the zip contents
+        if: steps.pick.outputs.found == 'true' && steps.pick.outputs.mode == 'zip'
+        env:
+          ZIP: ${{ steps.pick.outputs.zip }}
+          VERSION: ${{ steps.pick.outputs.version }}
+        run: |
+          set -euo pipefail
+          TMP=$(mktemp -d)
+          unzip -q "$ZIP" -d "$TMP"
+          shopt -s dotglob
+          ENTRIES=("$TMP"/*)
+          SRC="$TMP"
+          if [ ${#ENTRIES[@]} -eq 1 ] && [ -d "${ENTRIES[0]}" ]; then SRC="${ENTRIES[0]}"; fi
+          if ! ls "$SRC"/settings.gradle* >/dev/null 2>&1; then
+            echo "::error::The zip does not look like the project (settings.gradle* not found at its root)"; exit 1
+          fi
+          # Wipe the old project but keep git data, the incoming archive and the workflows
+          # (a workflow run cannot change workflow files; GitHub Zip Sync can, with a token that has the Workflows permission).
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name incoming ! -name .github -exec rm -rf {} +
+          if [ -d .github ]; then
+            find .github -mindepth 1 -maxdepth 1 ! -name workflows -exec rm -rf {} +
+          fi
+          rsync -a --exclude='/incoming' --exclude='/.github/workflows' --exclude='/.git' "$SRC"/ ./
+          # The VERSION file always matches the version the release is tagged with.
+          echo "$VERSION" > VERSION
+
+      - uses: actions/setup-java@v5
+        if: steps.pick.outputs.found == 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v6
+        if: steps.pick.outputs.found == 'true'
+        with:
+          gradle-version: "8.9"
+
+      - name: Use a private signing key (optional)
+        if: steps.pick.outputs.found == 'true'
+        id: sign
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KS_KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "${KS_B64:-}" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            {
+              echo "BP_KEYSTORE=$RUNNER_TEMP/release.keystore"
+              echo "BP_STORE_PASSWORD=$KS_PASS"
+              echo "BP_KEY_ALIAS=$KS_ALIAS"
+              echo "BP_KEY_PASSWORD=${KS_KEY_PASS:-$KS_PASS}"
+            } >> "$GITHUB_ENV"
+            echo "private=true" >> "$GITHUB_OUTPUT"
+            echo "Using the key from repository secrets."
+          else
+            echo "private=false" >> "$GITHUB_OUTPUT"
+            echo "Using the bundled app/batterypulse.keystore (same key for every build, so updates install over each other)."
+          fi
+
+      - name: Test and build the APK
+        if: steps.pick.outputs.found == 'true'
+        env:
+          VERSION: ${{ steps.pick.outputs.version }}
+        run: |
+          set -euo pipefail
+          # Always the minified release build (R8 and resource shrinking).
+          gradle testDebugUnitTest assembleRelease --stacktrace
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -n1)
+          mkdir -p "$RUNNER_TEMP/dist"
+          # One asset per release, named with the version: BatteryPulse-v0.03.apk
+          cp "$APK" "$RUNNER_TEMP/dist/BatteryPulse-v${VERSION}.apk"
+
+      - name: Commit the new project state
+        if: steps.pick.outputs.found == 'true' && steps.pick.outputs.mode == 'zip'
+        env:
+          VERSION: ${{ steps.pick.outputs.version }}
+          NAME: ${{ steps.pick.outputs.name }}
+          ZIP: ${{ steps.pick.outputs.zip }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # The zip has been consumed: remove it from incoming/ in the same commit.
+          git rm -q --ignore-unmatch -- "$ZIP"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Project already identical to the zip; nothing to commit."
+            exit 0
+          fi
+          git commit -q -m "Release v${VERSION}: replace project with ${NAME}"
+          git log -1 --stat | tail -n 5
+          # Rebase on the latest main and retry a few times, printing the real git error if it keeps failing.
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "::warning::Push attempt $attempt failed; retrying"
+            sleep 5
+          done
+          echo "::error::Could not push the new project state to main (see the git messages above)"
+          exit 1
+
+      - name: Publish GitHub Release
+        if: steps.pick.outputs.found == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.pick.outputs.version }}
+          TAG: ${{ steps.pick.outputs.tag }}
+        run: |
+          set -euo pipefail
+          FILE="BatteryPulse-v${VERSION}.apk"
+          # Release notes: the CHANGELOG.md section of this version, then the checksum of the APK.
+          NOTES_FILE="$RUNNER_TEMP/release-notes.md"
+          {
+            awk -v v="$VERSION" '
+              BEGIN { gsub(/\./, "\\.", v); pat = "^## \\[?" v "\\]?([ ]|$)" }
+              $0 ~ pat { on = 1; next }
+              on && /^## / { exit }
+              on { print }
+            ' CHANGELOG.md | sed '/./,$!d' || true
+          } > "$NOTES_FILE"
+          if [ ! -s "$NOTES_FILE" ]; then echo "Version ${VERSION}." > "$NOTES_FILE"; fi
+          SHA=$(sha256sum "$RUNNER_TEMP/dist/$FILE" | cut -d' ' -f1)
+          {
+            echo
+            echo "**SHA-256** of \`${FILE}\`: \`${SHA}\`"
+          } >> "$NOTES_FILE"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # Keep exactly one APK per release: remove any other uploaded asset.
+            for ASSET in $(gh release view "$TAG" --json assets --jq '.assets[].name'); do
+              if [ "$ASSET" != "$FILE" ]; then gh release delete-asset "$TAG" "$ASSET" --yes; fi
+            done
+            gh release upload "$TAG" "$RUNNER_TEMP/dist/$FILE" --clobber
+          else
+            gh release create "$TAG" "$RUNNER_TEMP/dist/$FILE" \
+              --title "BatteryPulse $TAG" --notes-file "$NOTES_FILE" --target "$(git rev-parse HEAD)" --latest
+          fi
+          {
+            echo "### BatteryPulse $TAG published"
+            echo "Latest release: https://github.com/${GITHUB_REPOSITORY}/releases/latest"
+            echo "This version: https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${FILE}"
+          } >> "$GITHUB_STEP_SUMMARY"

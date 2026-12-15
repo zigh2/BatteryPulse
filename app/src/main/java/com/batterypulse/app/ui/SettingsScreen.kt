@@ -37,13 +37,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.batterypulse.app.BuildConfig
 import com.batterypulse.app.R
 import com.batterypulse.app.data.Fmt
+import com.batterypulse.app.monitor.BatteryReader
 import java.util.Date
 
 @Composable
-fun SettingsScreen(vm: MainVM, onMessage: (String) -> Unit) {
+fun SettingsScreen(vm: MainVM, onMessage: (String) -> Unit, onOpenSetup: () -> Unit) {
     val ctx = LocalContext.current
     val st by vm.settings.state.collectAsStateWithLifecycle()
     var confirmClear by remember { mutableStateOf(false) }
+    var editCapacity by remember { mutableStateOf(false) }
+    val detectedMah = remember { BatteryReader.designCapacityMah(ctx) }
 
     val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         if (uri != null) vm.backup(uri) { ok ->
@@ -139,6 +142,9 @@ fun SettingsScreen(vm: MainVM, onMessage: (String) -> Unit) {
                         }
                     }
                 }) { Text(stringResource(R.string.set_battery_opt)) }
+                OutlinedButton(onClick = onOpenSetup, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    Text(stringResource(R.string.set_open_setup))
+                }
             }
         }
 
@@ -149,10 +155,14 @@ fun SettingsScreen(vm: MainVM, onMessage: (String) -> Unit) {
                 StepperRow(stringResource(R.string.set_retention), st.retentionDays, stringResource(R.string.unit_days), 7, 3650, 30) { v ->
                     vm.settings.update { it.copy(retentionDays = v) }
                 }
-                StepperRow(
-                    stringResource(R.string.set_design_capacity) + if (st.designMah == 0) " (${stringResource(R.string.auto)})" else "",
-                    st.designMah, "mAh", 0, 30000, 100
-                ) { v -> vm.settings.update { it.copy(designMah = v) } }
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.set_design_capacity), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Text(
+                        if (st.designMah == 0) stringResource(R.string.auto) else "${st.designMah} mAh",
+                        fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 10.dp)
+                    )
+                    OutlinedButton(onClick = { editCapacity = true }) { Text(stringResource(R.string.action_edit)) }
+                }
                 Text(
                     stringResource(R.string.set_design_hint), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp)
@@ -198,6 +208,17 @@ fun SettingsScreen(vm: MainVM, onMessage: (String) -> Unit) {
                 }) { Text(stringResource(R.string.action_delete)) }
             },
             dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.action_cancel)) } }
+        )
+    }
+
+    if (editCapacity) {
+        DesignCapacityDialog(
+            current = st.designMah, detected = detectedMah,
+            onSave = { v ->
+                vm.settings.update { it.copy(designMah = v) }
+                editCapacity = false
+            },
+            onDismiss = { editCapacity = false }
         )
     }
 }

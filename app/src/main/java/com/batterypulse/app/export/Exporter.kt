@@ -11,6 +11,7 @@ import android.graphics.pdf.PdfDocument
 import android.os.Build
 import com.batterypulse.app.R
 import com.batterypulse.app.data.BatteryEvent
+import com.batterypulse.app.data.BatteryRating
 import com.batterypulse.app.data.Capacity
 import com.batterypulse.app.data.Fmt
 import com.batterypulse.app.data.HOUR_MS
@@ -37,6 +38,7 @@ data class ExportData(
     val from: Long,
     val to: Long,
     val rangeLabel: String,
+    val rating: BatteryRating? = null,
 )
 
 /** CSV, XLSX (hand-written OOXML, no dependencies) and PDF (android.graphics.pdf) exporters. */
@@ -133,6 +135,7 @@ object Exporter {
             listOf(s(R.string.stat_health), cap.healthPct?.let { "$it%" } ?: "—"),
             listOf(s(R.string.kv_design_capacity), Fmt.mah(cap.designMah)),
             listOf(s(R.string.kv_measured_capacity), Fmt.mah(cap.estimatedMah)),
+            listOf(s(R.string.sec_rating), d.rating?.let { "${it.score} / 100" } ?: "—"),
             listOf(s(R.string.stat_cycles), cap.osCycles?.toString() ?: Fmt.num1(r.equivalentCycles)),
             listOf(s(R.string.kv_avg_speed) + " (" + s(R.string.sec_charging) + ")", Fmt.pctH(r.avgChargePctH)),
             listOf(s(R.string.kv_max_speed) + " (" + s(R.string.sec_charging) + ")", Fmt.pctH(r.maxChargePctH)),
@@ -603,6 +606,14 @@ object Exporter {
                     Triple(s(R.string.kv_discharge_speed), Fmt.pctH(r.dischargePctH), amber),
                     Triple(s(R.string.kv_screen_daily), Fmt.duration(ctx, r.avgDailyScreenOnMs), violet),
                     Triple(s(R.string.kv_max_temp), Fmt.tempC(r.maxTempC), red),
+                )
+            )
+            kpiRow(
+                listOf(
+                    Triple(s(R.string.sec_rating), d.rating?.let { "${it.score} / 100" } ?: "—", teal),
+                    Triple(s(R.string.kv_avg_power) + " (" + s(R.string.sec_charging) + ")", Fmt.watts(r.avgChargeW), green),
+                    Triple(s(R.string.kv_est_full), Fmt.durationOrDash(ctx, r.estFullChargeMs), green),
+                    Triple(s(R.string.kv_deep), r.deepDischarges.toString(), amber),
                 )
             )
 

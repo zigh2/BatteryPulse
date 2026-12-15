@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.batterypulse.app.BatteryPulseApp
 import com.batterypulse.app.data.LocaleHelper
+import com.batterypulse.app.monitor.KeepAlive
 import com.batterypulse.app.monitor.MonitorService
 import com.batterypulse.app.monitor.MonitorState
 
@@ -33,6 +34,7 @@ class MainActivity : ComponentActivity() {
         if (app.settings.monitoring && !MonitorState.flow.value.running) {
             MonitorService.start(this)
         }
+        if (app.settings.monitoring) KeepAlive.arm(this)
 
         setContent {
             val settings by app.settings.state.collectAsStateWithLifecycle()

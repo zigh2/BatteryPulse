@@ -3,6 +3,7 @@ package com.batterypulse.app.ui
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -25,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -37,12 +39,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.batterypulse.app.R
 import com.batterypulse.app.monitor.MonitorService
 import com.batterypulse.app.monitor.MonitorState
+import com.batterypulse.app.monitor.SetupCheck
 import kotlinx.coroutines.launch
 
 @Composable
 fun AppRoot(vm: MainVM) {
     val ctx = LocalContext.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    var showSetup by rememberSaveable { mutableStateOf(false) }
     val snack = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val live by MonitorState.flow.collectAsStateWithLifecycle()
@@ -50,6 +54,7 @@ fun AppRoot(vm: MainVM) {
 
     // On Android 13+ ask for the notification permission, then start regardless of the answer.
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        vm.settings.askedNotif = true
         MonitorService.start(ctx)
     }
     val startMonitoring: () -> Unit = {
@@ -71,7 +76,13 @@ fun AppRoot(vm: MainVM) {
             vm.settings.firstRunDone = true
             if (!live.running) startMonitoring()
         }
+        // Once, right after the first start: show what still has to be allowed (notifications first).
+        if (!vm.settings.setupShown) {
+            vm.settings.setupShown = true
+            if (SetupCheck.read(ctx).missing > 0) showSetup = true
+        }
     }
+    BackHandler(enabled = showSetup) { showSetup = false }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -103,11 +114,15 @@ fun AppRoot(vm: MainVM) {
         }
     ) { pad ->
         Box(Modifier.padding(pad)) {
-            when (tab) {
-                0 -> DashboardScreen(vm, onToggle)
-                1 -> HistoryScreen(vm, onMessage)
-                2 -> ReportsScreen(vm, onMessage)
-                else -> SettingsScreen(vm, onMessage)
+            if (showSetup) {
+                SetupScreen(vm) { showSetup = false }
+            } else {
+                when (tab) {
+                    0 -> DashboardScreen(vm, onToggle) { showSetup = true }
+                    1 -> HistoryScreen(vm, onMessage)
+                    2 -> ReportsScreen(vm, onMessage)
+                    else -> SettingsScreen(vm, onMessage) { showSetup = true }
+                }
             }
         }
     }

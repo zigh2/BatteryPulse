@@ -132,6 +132,7 @@ class MonitorService : Service() {
         } else {
             startForeground(NOTIF_ID, n)
         }
+        KeepAlive.arm(this)
         if (!started) {
             started = true
             app.settings.monitoring = true
@@ -144,6 +145,15 @@ class MonitorService : Service() {
     override fun onDestroy() {
         finish(userRequested = false)
         super.onDestroy()
+    }
+
+    /** The app was swiped out of the recent apps: make sure tracking comes back even if the vendor kills the process. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        super.onTaskRemoved(rootIntent)
+        if (app.settings.monitoring) {
+            KeepAlive.scheduleAlarm(this, 15_000L)
+            KeepAlive.tryStart(this)
+        }
     }
 
     // ------------------------------------------------------------------ lifecycle
@@ -191,7 +201,10 @@ class MonitorService : Service() {
     private fun finish(userRequested: Boolean) {
         if (closed) return
         closed = true
-        if (userRequested) app.settings.monitoring = false
+        if (userRequested) {
+            app.settings.monitoring = false
+            KeepAlive.disarm(this)
+        }
         ui.removeCallbacks(tick)
         try { unregisterReceiver(batteryReceiver) } catch (_: Exception) { }
         try { unregisterReceiver(screenReceiver) } catch (_: Exception) { }

@@ -24,6 +24,9 @@ object Fmt {
     fun pctH(v: Double?): String = if (v == null) "—" else String.format(Locale.US, "%.1f %%/h", v)
     fun ma(v: Int?): String = if (v == null) "—" else "$v mA"
     fun mah(v: Int?): String = if (v == null) "—" else "$v mAh"
+    fun watts(v: Double?): String = if (v == null) "—" else String.format(Locale.US, "%.1f W", v)
+    /** A share between 0 and 1 as a whole percent, for example 0.35 -> "35 %". */
+    fun share(v: Double): String = String.format(Locale.US, "%.0f %%", v * 100.0)
     fun temp(deci: Int): String = if (deci <= 0) "—" else String.format(Locale.US, "%.1f °C", deci / 10.0)
     fun tempC(c: Double?): String = if (c == null) "—" else String.format(Locale.US, "%.1f °C", c)
     fun volt(mv: Int): String = if (mv <= 0) "—" else String.format(Locale.US, "%.2f V", mv / 1000.0)

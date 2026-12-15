@@ -1,7 +1,42 @@
 # Changelog
 
 All notable changes are listed here. The newest version is on top.
-Release notes on GitHub are taken from the section matching the version.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Release notes on GitHub are taken from the section matching the version.
+
+## [Unreleased]
+
+## [0.04]
+
+### Added
+- **Typed battery capacity.** The design capacity (mAh) can be entered as a number in *Settings* and with *Edit* in the Reports health card, with a hint of what the phone reports and an *Auto* option.
+- **Battery rating.** A 0-100 score with a grade and the five factors behind it (capacity health, heat, time held at 100 % on the charger, deep discharges, cycle wear), with advice for the weakest ones. Shown on the dashboard, in Reports, in the PDF and in the XLSX summary.
+- **Better capacity measurement.** Outliers are dropped, bigger sessions count more, and the result shows its range, the number of measurements and a confidence level. Phones without a charge counter get a rougher estimate from current x time, marked as such.
+- **Wear trend.** Capacity lost per month and the time until 80 % health, once there is enough history.
+- **More statistics.** Charge and discharge speed in mA, average power in watts, estimated 0 to 100 % charge time, time held at 100 % on the charger, time at 40 / 45 degrees C or more and deep discharges (5 % or less).
+- **Setup checklist** on the start page and in *Settings*. A red card shows when something needed for reliable tracking is missing (notifications first, then unrestricted battery use and the maker's autostart screen), with one-tap fixes, the tracking status and a restart button. It opens by itself once after the first start.
+- **Keep-alive layers:** a restart alarm and a persisted periodic job that start tracking again when it stopped, a quick restart when the app is swiped away, and shortcuts to the Autostart screens of common phone makers.
+- **Optional device administrator** role (no policies) that makes Android disable *Force stop* and *Uninstall* for the app until it is removed.
+
+### Changed
+- The capacity estimate uses a weighted, outlier-resistant average instead of the plain median.
+- After a reboot with *resume on boot* switched off, the restart alarm and job are removed so they do not start tracking anyway.
+
+## [0.03]
+
+Maintenance release: build, release process and documentation. The app's features are unchanged.
+
+### Added
+- Releases start by themselves when new project files reach `main` with a version that has no release yet (for example synced with GitHub Zip Sync), and can be started by hand from the Actions tab. Dropping a zip into `incoming/` still works. If the version already has a release, nothing happens.
+- Repository hygiene check in CI: required files, a valid `VERSION` with a matching changelog section, English and Arabic strings in step, no network permission, no stray secrets, working relative links in the Markdown files.
+- Separate Arabic README, security policy, code of conduct, issue forms and a contributing guide that describes what CI checks.
+- `.editorconfig` and `.gitattributes`.
+
+### Changed
+- `versionCode` now follows the version (`0.03` gives `300`) instead of the workflow run number, so it always grows with the version. Install the new APK over the old one as usual: the signing key is unchanged.
+- CI and releases always test, then build the minified release APK. The release has one APK named with the version and the SHA-256 in the notes.
+- Workflows are now `ci.yml` and `release.yml` (before: `build.yml` and `incoming.yml`), with concurrency control, timeouts and explicit permissions, on current versions of the GitHub actions.
+- Dependabot no longer proposes Kotlin, Android Gradle Plugin and Compose BOM jumps; these are upgraded by hand, together, with a real build.
+- README: fixed the broken features table row, removed the empty screenshots section and updated the release instructions.
 
 ## [0.02]
 

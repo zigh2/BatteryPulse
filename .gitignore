@@ -9,6 +9,9 @@ captures/
 .cxx/
 *.apk
 *.aab
+*.jks
+*.keystore
+__pycache__/
 # keep the bundled signing key (see README > Signing)
 !app/batterypulse.keystore
 dist/

@@ -36,6 +36,15 @@ A one-minute tick refreshes the notification and the heartbeat time.
 A session changes when the charging state changes. A new `LEVEL` row is written only when the percent actually changes.
 Reaching 100 % while a charger is connected writes one `FULL` row per session.
 
+**Keeping it alive.** `KeepAlive` arms an inexact alarm (about every 10 minutes) and a persisted periodic job (about every
+15 minutes). Both call `KeepAlive.check`, which starts the service again when monitoring should be on and the service is not
+running or has written no heartbeat for 3 minutes. Android 12+ only allows starting a foreground service from the
+background for apps excluded from battery optimisation, so every start goes through `KeepAlive.tryStart`, which never
+throws. `onTaskRemoved` schedules a quick restart, `BootReceiver` re-arms after a reboot or an update (or disarms when
+*resume on boot* is off), and a deliberate stop disarms everything. `Setup.kt` reads what is allowed (notifications,
+battery optimisation, background restriction, device-admin role, the maker's autostart flag) for the checklist screen;
+`Oem.kt` opens the maker-specific screens; `KeepAliveAdmin` is the optional policy-free device-admin role.
+
 **Restarts.** If the process or the phone was down, the session that is still open is closed at the last heartbeat and a
 `STOP` row is written there, so gaps are never counted as charging, discharging or screen time.
 
@@ -44,8 +53,16 @@ Reaching 100 % while a charger is connected writes one `FULL` row per session.
 - **Speed** of a session is the percent moved divided by the time it took. A charging session stops counting at 100 %.
 - **Screen split.** Each 1 % discharge step is classified as screen-on if the screen was on for at least 90 % of it and
   screen-off if it was on for at most 10 %. Mixed steps are ignored.
-- **Capacity.** For sessions that moved at least 20 %, capacity = charge-counter change / percent moved. The median of the
-  latest 15 values is used. Health = capacity / design capacity.
+- **Capacity.** For sessions that moved at least 20 %, capacity = charge-counter change / percent moved. `Health.estimateCapacity`
+  takes the latest 20 values, drops those further than max(3 x MAD, 5 %) from the median and averages the rest weighted by the
+  percent each session moved. The result carries its range, the number of values and a confidence level (2 = five or more
+  values within 10 %, 1 = three or more within 20 %). With no charge counter it falls back to current x time (discharge or
+  charge sessions of at least 30 %), capped at confidence 1. Health = capacity / design capacity.
+- **Capacity trend.** A least-squares line through the weekly capacity points (needs four points over three weeks) gives the
+  percent lost per month and the months until 80 % of the design capacity.
+- **Rating.** `Health.rating` combines capacity health (50), heat (20), time held at 100 % on the charger (10), deep
+  discharges (10) and cycle wear (10) over the last 30 days; factors with no data are dropped and the rest rescaled.
+  Heat is the time at 40 / 45 °C taken from consecutive events (gaps over 6 hours are skipped).
 - **Cycles.** Equivalent cycles = total discharged percent / 100. If the OS reports a cycle count (Android 14+), that is shown instead.
 - **Time remaining** extrapolates the speed of the last six 1 % steps of the current session.
 

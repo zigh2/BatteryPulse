@@ -87,6 +87,18 @@ data class Report(
     // per-day
     val days: List<DayStat> = emptyList(),
     val eventCount: Int = 0,
+    // wear indicators
+    /** Time at or above 40 °C / 45 °C and the time those numbers are measured over. */
+    val thermalHotMs: Long = 0L,
+    val thermalVeryHotMs: Long = 0L,
+    val thermalTotalMs: Long = 0L,
+    /** Time spent plugged in at 100 % and the total length of the charging sessions it is a share of. */
+    val fullHoldMs: Long = 0L,
+    val chargeDurMs: Long = 0L,
+    /** Discharge sessions that ran down to 5 % or less. */
+    val deepDischarges: Int = 0,
+    val avgChargeW: Double? = null,
+    val avgDischargeW: Double? = null,
 ) {
     /** Estimated runtime of a full battery at the average discharge speed, in hours. */
     val fullLifeHours: Double? get() = dischargePctH?.let { if (it > 0.0) 100.0 / it else null }
@@ -94,6 +106,14 @@ data class Report(
     val screenOffLifeHours: Double? get() = screenOffPctH?.let { if (it > 0.0) 100.0 / it else null }
     /** Equivalent full cycles in this period (100 % discharged = 1 cycle). */
     val equivalentCycles: Double get() = dischargedPct / 100.0
+    /** Share of the logged time spent at or above 40 °C / 45 °C (0..1). */
+    val hotShare: Double get() = if (thermalTotalMs > 0L) thermalHotMs.toDouble() / thermalTotalMs else 0.0
+    val veryHotShare: Double get() = if (thermalTotalMs > 0L) thermalVeryHotMs.toDouble() / thermalTotalMs else 0.0
+    /** Share of the time on a charger that the battery sat at 100 % (0..1). */
+    val fullHoldShare: Double get() = if (chargeDurMs > 0L) (fullHoldMs.toDouble() / chargeDurMs).coerceIn(0.0, 1.0) else 0.0
+    /** Time for a 0 -> 100 % charge at the speeds seen at each level, or null while some levels have no data. */
+    val estFullChargeMs: Long?
+        get() = if (chargeCurve.size == 10 && chargeCurve.all { it > 0f }) (chargeCurve.sumOf { it.toDouble() } * 10.0 * 60_000.0).toLong() else null
     /** Average time per 1 % with the screen on / off, derived from the speeds. */
     val screenOnStepMs: Long? get() = screenOnPctH?.let { if (it > 0.0) (HOUR_MS / it).toLong() else null }
     val screenOffStepMs: Long? get() = screenOffPctH?.let { if (it > 0.0) (HOUR_MS / it).toLong() else null }
@@ -106,6 +126,10 @@ data class Capacity(
     val osCycles: Int? = null,
     /** Weekly median of the measured capacity (mAh). */
     val trend: List<XY> = emptyList(),
+    /** The measured capacity with its range and how far it can be trusted. */
+    val estimate: CapacityEstimate? = null,
+    /** How fast the measured capacity is falling. */
+    val trendInfo: CapacityTrend? = null,
 ) {
     /** Health from the measured capacity, falling back to what the OS reports. */
     val healthPct: Int?
@@ -315,7 +339,7 @@ object Analytics {
 
     // ------------------------------------------------------------------ capacity
 
-    private fun capacityOf(s: Session): Double? {
+    internal fun capacityOf(s: Session): Double? {
         if (s.endMs == null || abs(s.deltaPct) < 20 || s.startUah <= 0 || s.endUah <= 0) return null
         if (if (s.charge) s.endUah <= s.startUah else s.endUah >= s.startUah) return null
         val v = abs(s.endUah - s.startUah) / 1000.0 / (abs(s.deltaPct) / 100.0)
@@ -355,6 +379,37 @@ object Analytics {
             else -> return null
         }
         return if (hours in 0.0..99.0) (hours * HOUR_MS).toLong() else null
+    }
+
+    // ------------------------------------------------------------------ wear indicators
+
+    /**
+     * Time at or above 40 °C and 45 °C, and the total time those two are measured over, from consecutive events.
+     * Each interval takes the temperature of the event that opens it; gaps over 6 h (tracking was off) are skipped.
+     */
+    fun thermalExposure(events: List<BatteryEvent>): Triple<Long, Long, Long> {
+        var hot = 0L
+        var veryHot = 0L
+        var total = 0L
+        val ev = events.sortedBy { it.ts }
+        for (i in 1 until ev.size) {
+            val a = ev[i - 1]
+            val b = ev[i]
+            if (a.kind == Kind.STOP || a.tempDeci <= 0) continue
+            val dt = b.ts - a.ts
+            if (dt <= 0L || dt > 6 * HOUR_MS) continue
+            total += dt
+            if (a.tempDeci >= 400) hot += dt
+            if (a.tempDeci >= 450) veryHot += dt
+        }
+        return Triple(hot, veryHot, total)
+    }
+
+    /** Average power in watts while charging or discharging, from the logged voltage and current. */
+    fun avgPowerW(events: List<BatteryEvent>, charging: Boolean): Double? {
+        val w = events.filter { it.charging == charging && it.currentMa != null && it.voltageMv > 0 }
+            .map { abs(it.voltageMv / 1000.0 * it.currentMa!! / 1000.0) }
+        return if (w.isEmpty()) null else w.average()
     }
 
     // ------------------------------------------------------------------ report
@@ -431,6 +486,9 @@ object Analytics {
             guard++
         }
 
+        val thermal = thermalExposure(ev)
+        val fullHold = charge.mapNotNull { s -> s.fullMs?.let { (s.endOr(now) - it).coerceAtLeast(0L) } }.sum()
+
         val totalDown = ev.filter { it.kind == Kind.LEVEL && !it.charging && it.delta < 0 }.sumOf { -it.delta }
         val totalUp = ev.filter { it.kind == Kind.LEVEL && it.charging && it.delta > 0 }.sumOf { it.delta }
 
@@ -474,6 +532,14 @@ object Analytics {
             tempPoints = temps.map { XY(it.ts, it.tempDeci / 10f) },
             days = days.takeLast(60),
             eventCount = ev.size,
+            thermalHotMs = thermal.first,
+            thermalVeryHotMs = thermal.second,
+            thermalTotalMs = thermal.third,
+            fullHoldMs = fullHold,
+            chargeDurMs = charge.sumOf { it.durationMs(now) },
+            deepDischarges = dis.count { it.endLevel <= 5 },
+            avgChargeW = avgPowerW(ev, true),
+            avgDischargeW = avgPowerW(ev, false),
         )
     }
 }

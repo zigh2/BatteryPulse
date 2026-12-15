@@ -250,4 +250,91 @@
     <string name="weekly_text">Tap to open the PDF</string>
     <string name="weekly_share">Share</string>
     <string name="widget_desc">Battery level, state and time left</string>
+
+    <!-- 0.04: rating, capacity details, setup checklist -->
+    <string name="action_save">Save</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_done">Done</string>
+    <string name="action_use_auto">Use auto</string>
+    <string name="design_dialog_hint">Type the battery capacity in mAh, for example 5000. It is printed on the battery or in the phone’s specifications.</string>
+    <string name="design_detected">The phone reports %1$d mAh.</string>
+    <string name="design_range_error">Enter a value between 500 and 30000.</string>
+    <string name="sec_rating">Battery rating</string>
+    <string name="rating_score">%1$d / 100</string>
+    <string name="rating_poor">Poor</string>
+    <string name="rating_fair">Fair</string>
+    <string name="rating_good">Good</string>
+    <string name="rating_excellent">Excellent</string>
+    <string name="rating_hint">An estimate from the last 30 days and the measured capacity. It gets better as more data is logged.</string>
+    <string name="rating_needs_data">Not enough data for a rating yet</string>
+    <string name="factor_capacity">Capacity health</string>
+    <string name="factor_thermal">Heat</string>
+    <string name="factor_full_hold" formatted="false">Time kept at 100%</string>
+    <string name="factor_deep">Deep discharges</string>
+    <string name="factor_cycles">Cycle wear</string>
+    <string name="advice_capacity" formatted="false">Capacity has dropped noticeably. Avoid heat and running the battery flat, and consider a replacement when health nears 80%.</string>
+    <string name="advice_thermal">The battery spent a lot of time hot. Do not charge under a pillow or in the sun, and take off a thick case while charging.</string>
+    <string name="advice_full_hold" formatted="false">The phone stays at 100% on the charger for long. Turn on the charge-limit alert in Settings or unplug earlier.</string>
+    <string name="advice_deep" formatted="false">The battery often runs down to 5% or less. Charge earlier, ideally before it drops under 20%.</string>
+    <string name="advice_cycles">Many charge cycles so far. This is normal wear; expect the capacity to keep falling slowly.</string>
+    <string name="kv_capacity_range">Measured capacity range</string>
+    <string name="capacity_range_value">%1$d – %2$d mAh · %3$d measurements</string>
+    <string name="kv_capacity_confidence">Measurement confidence</string>
+    <string name="conf_low">Low</string>
+    <string name="conf_mid">Medium</string>
+    <string name="conf_high">High</string>
+    <string name="capacity_source_current">Estimated from current × time because this phone does not report a charge counter. Less precise.</string>
+    <string name="kv_capacity_trend">Capacity trend</string>
+    <string name="trend_value">%1$s per month</string>
+    <string name="kv_months_to_80" formatted="false">Time until 80% health</string>
+    <string name="months_value">about %1$s months</string>
+    <string name="months_reached">Already reached</string>
+    <string name="kv_charge_speed_ma">Charge rate (battery side)</string>
+    <string name="kv_discharge_ma">Drain (battery side)</string>
+    <string name="kv_avg_power">Average power</string>
+    <string name="kv_est_full" formatted="false">0 to 100% charge time (estimate)</string>
+    <string name="kv_full_hold" formatted="false">Time held at 100% on the charger</string>
+    <string name="kv_deep" formatted="false">Deep discharges (5% or less)</string>
+    <string name="kv_time_hot">Time at 40 °C or more</string>
+    <string name="kv_time_very_hot">Time at 45 °C or more</string>
+    <string name="setup_title">Setup</string>
+    <string name="setup_intro">Android and some phone makers stop apps that run in the background. Each item below makes tracking more reliable.</string>
+    <string name="setup_banner">Setup needed: %1$d</string>
+    <string name="setup_banner_text">Tracking may stop or alerts may not show until these are fixed.</string>
+    <string name="setup_open">Open setup</string>
+    <string name="setup_all_ok">Everything needed is allowed</string>
+    <string name="setup_ok">Allowed</string>
+    <string name="setup_missing">Needs action</string>
+    <string name="setup_optional">Optional</string>
+    <string name="setup_manual">Check by hand</string>
+    <string name="setup_notif_title">Notifications</string>
+    <string name="setup_notif_desc">Needed for the tracking notification and for the alerts (full, low, hot). Without it Android may also stop the service sooner.</string>
+    <string name="setup_notif_blocked">Notifications are switched off for BatteryPulse in the system settings.</string>
+    <string name="setup_notif_allow">Allow notifications</string>
+    <string name="setup_notif_settings">Open notification settings</string>
+    <string name="setup_battery_title">Unrestricted battery use</string>
+    <string name="setup_battery_desc">Stops Android from putting the logger to sleep and lets it restart itself after being killed.</string>
+    <string name="setup_battery_allow">Allow</string>
+    <string name="setup_bg_title">Background activity is restricted</string>
+    <string name="setup_bg_desc">In the app’s battery page choose Unrestricted.</string>
+    <string name="setup_open_app">Open app settings</string>
+    <string name="setup_oem_title">Autostart and app lock (%1$s)</string>
+    <string name="setup_oem_desc">Your phone maker has its own cleaner. Allow Autostart or background activity for BatteryPulse and lock the app in the recent-apps list.</string>
+    <string name="setup_oem_open">Open the maker’s settings</string>
+    <string name="setup_oem_done">I did this</string>
+    <string name="setup_admin_title">Device administrator (optional)</string>
+    <string name="setup_admin_desc">Gives the app no control over your phone. Its only effect is that Android disables Force stop and Uninstall for BatteryPulse until you remove this role. It does not stop a phone maker’s cleaner by itself.</string>
+    <string name="setup_admin_enable">Enable</string>
+    <string name="setup_admin_remove">Remove</string>
+    <string name="setup_admin_explain">BatteryPulse asks for no policies. Enabling this only prevents Force stop and Uninstall until the role is removed.</string>
+    <string name="setup_track_title">Tracking status</string>
+    <string name="setup_track_ok">Running · last write %1$s ago</string>
+    <string name="setup_track_stale">Stopped writing %1$s ago</string>
+    <string name="setup_track_off">Tracking is off</string>
+    <string name="setup_track_restart">Restart tracking</string>
+    <string name="setup_cap_title">Battery capacity</string>
+    <string name="setup_cap_desc">Used to work out battery health. Type it if your phone does not report it.</string>
+    <string name="setup_how_title">How tracking stays alive</string>
+    <string name="setup_how_desc">A foreground service, a restart alarm every 10 minutes, a periodic background job that survives reboots, an automatic restart when the app is swiped away, and a start after the phone reboots.</string>
+    <string name="set_open_setup">Open setup checklist</string>
 </resources>

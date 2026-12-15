@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.batterypulse.app.BatteryPulseApp
 import com.batterypulse.app.data.Analytics
 import com.batterypulse.app.data.BatteryEvent
+import com.batterypulse.app.data.BatteryRating
 import com.batterypulse.app.data.Capacity
 import com.batterypulse.app.data.DAY_MS
 import com.batterypulse.app.data.Kind
@@ -51,6 +52,12 @@ class MainVM(app: Application) : AndroidViewModel(app) {
         .mapLatest { st -> ReportBuilder.capacity(getApplication<Application>(), store, st) }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.Eagerly, Capacity())
+
+    /** Battery rating from the last 30 days and the measured capacity (null until there is enough data). */
+    val rating: StateFlow<BatteryRating?> = combine(store.changes, capacity) { _, c -> c }
+        .mapLatest { c -> ReportBuilder.rating(store, c) }
+        .flowOn(Dispatchers.IO)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** Last 24 hours, for the dashboard. */
     val dash: StateFlow<Report> = store.changes

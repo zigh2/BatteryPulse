@@ -1,0 +1,165 @@
+name: CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ["incoming/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer run for the same pull request replaces the older one; pushes to main always finish.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  hygiene:
+    name: Repository hygiene
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Required files, version, strings, permissions, secrets and Markdown links
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, re, subprocess, sys
+          import xml.etree.ElementTree as ET
+
+          files = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
+          problems = []
+
+          required = [
+              "README.md", "README.ar.md", "LICENSE", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md",
+              "CODE_OF_CONDUCT.md", "incoming/README.md", "VERSION",
+          ]
+          for f in required:
+              if f not in files:
+                  problems.append(f"missing required file: {f}")
+
+          # VERSION is the one place the version lives: it must be valid, CHANGELOG.md must describe it,
+          # and Gradle must read it instead of hard-coding another number.
+          if "VERSION" in files:
+              lines = pathlib.Path("VERSION").read_text(encoding="utf-8").strip().splitlines()
+              version = lines[0].strip() if lines else ""
+              parts = version.split(".")
+              if not re.fullmatch(r"[0-9]+(\.[0-9]+){1,2}", version) or any(int(x) > 99 for x in parts[1:]):
+                  problems.append(f"VERSION must look like 1.2 or 1.2.3 with minor and patch up to 99 (got '{version}')")
+              else:
+                  heading = re.compile(r"^## \[?" + re.escape(version) + r"\]?( |$)", re.M)
+                  if "CHANGELOG.md" in files and not heading.search(pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")):
+                      problems.append(f"CHANGELOG.md has no section '## {version}' (it is used as the release notes)")
+          gradle = pathlib.Path("app/build.gradle.kts")
+          if gradle.exists():
+              gtext = gradle.read_text(encoding="utf-8")
+              if re.search(r'versionName\s*=\s*"', gtext):
+                  problems.append("app/build.gradle.kts hard-codes versionName; it must read the VERSION file")
+              elif '"VERSION"' not in gtext:
+                  problems.append("app/build.gradle.kts does not read the VERSION file")
+
+          # Every user-visible string must exist in English and Arabic (see CONTRIBUTING.md).
+          def string_names(path):
+              names = set()
+              for e in ET.parse(path).getroot():
+                  if e.get("name") and e.get("translatable") != "false":
+                      names.add(e.get("name"))
+              return names
+          en_path = "app/src/main/res/values/strings.xml"
+          ar_path = "app/src/main/res/values-ar/strings.xml"
+          if en_path in files and ar_path in files:
+              en, ar = string_names(en_path), string_names(ar_path)
+              for name in sorted(en - ar):
+                  problems.append(f"string '{name}' is missing in values-ar/strings.xml")
+              for name in sorted(ar - en):
+                  problems.append(f"string '{name}' exists only in values-ar/strings.xml")
+
+          # The app promises not to use the internet.
+          manifest = pathlib.Path("app/src/main/AndroidManifest.xml")
+          if manifest.exists() and "android.permission.INTERNET" in manifest.read_text(encoding="utf-8"):
+              problems.append("AndroidManifest.xml declares the INTERNET permission, but the app promises not to use the network")
+
+          # Signing and secret files must not be tracked. The one exception is the public convenience key that the
+          # project still ships (see README > Signing); it is reported as a warning until it is replaced.
+          known_public_keys = {"app/batterypulse.keystore"}
+          secret = re.compile(r"(\.(jks|keystore|p12|pfx)$)|((^|/)(keystore\.properties|local\.properties|\.env)$)")
+          for f in files:
+              if secret.search(f):
+                  if f in known_public_keys:
+                      print(f"::warning file={f}::Signing key is tracked on purpose (public convenience key). Replace it with a private key in repository secrets.")
+                  else:
+                      problems.append(f"signing or secret file is tracked: {f}")
+
+          placeholder = re.compile(r"github\.com/(OWNER|YOUR[-_ ]?(NAME|USER(NAME)?))/|<you>|<repo>", re.I)
+          for f in files:
+              if f.endswith((".md", ".yml", ".yaml", ".kts", ".toml")) and not f.startswith(".github/workflows/"):
+                  text = pathlib.Path(f).read_text(encoding="utf-8", errors="replace")
+                  if placeholder.search(text):
+                      problems.append(f"placeholder owner or link left in {f}")
+
+          link = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+          for f in files:
+              if not f.endswith(".md"):
+                  continue
+              text = pathlib.Path(f).read_text(encoding="utf-8", errors="replace")
+              text = re.sub(r"```.*?```", "", text, flags=re.S)
+              for target in link.findall(text):
+                  if re.match(r"^[a-z][a-z0-9+.-]*:", target, re.I) or target.startswith("#"):
+                      continue
+                  path = target.split("#")[0].split("?")[0]
+                  if not path:
+                      continue
+                  base = pathlib.Path(f).parent
+                  resolved = os.path.normpath(path.lstrip("/") if path.startswith("/") else base / path)
+                  if not os.path.exists(resolved):
+                      problems.append(f"{f}: broken relative link -> {target}")
+
+          if problems:
+              print("Repository hygiene check failed:")
+              for p in problems:
+                  print(" -", p)
+              sys.exit(1)
+          print(f"Repository hygiene OK ({len(files)} tracked files checked)")
+          PY
+
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.9"
+      - name: Unit tests and minified release build
+        run: gradle testDebugUnitTest assembleRelease --stacktrace
+
+      # Lint is reported but does not fail the run yet (it has never been run on this project in CI).
+      - name: Lint (report only)
+        continue-on-error: true
+        run: gradle lintDebug --stacktrace
+      - name: Print the lint report in the log
+        if: always()
+        run: |
+          F=app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt
+          if [ -f "$F" ]; then cat "$F"; else echo "No lint text report found"; fi
+
+      # The reports and the APK only exist on the temporary runner; keep them so they can be downloaded.
+      - name: Upload reports (lint, tests)
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: reports
+          path: app/build/reports/
+          if-no-files-found: warn
+      - name: Upload release APK
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: batterypulse-release
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: ignore

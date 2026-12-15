@@ -16,6 +16,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,10 +32,13 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.batterypulse.app.R
+import com.batterypulse.app.data.CapacityEstimate
 import com.batterypulse.app.data.Fmt
 import com.batterypulse.app.data.HOUR_MS
+import com.batterypulse.app.data.Health
 import com.batterypulse.app.data.Report
 import com.batterypulse.app.export.Exporter
+import com.batterypulse.app.monitor.BatteryReader
 import java.io.File
 import java.util.Locale
 
@@ -44,6 +48,11 @@ fun ReportsScreen(vm: MainVM, onMessage: (String) -> Unit) {
     val range by vm.reportRange.collectAsStateWithLifecycle()
     val r by vm.report.collectAsStateWithLifecycle()
     val cap by vm.capacity.collectAsStateWithLifecycle()
+    val rating by vm.rating.collectAsStateWithLifecycle()
+    val settings by vm.settings.state.collectAsStateWithLifecycle()
+    var editCap by remember { mutableStateOf(false) }
+    val capMah = cap.estimatedMah ?: cap.designMah
+    val detectedMah = remember { BatteryReader.designCapacityMah(ctx) }
     var busy by remember { mutableStateOf(false) }
 
     fun doExport(kind: Exporter.Format) {
@@ -89,12 +98,53 @@ fun ReportsScreen(vm: MainVM, onMessage: (String) -> Unit) {
                 )
             }
         }
+        item { RatingPanel(rating) }
         item {
             Panel {
                 SectionTitle(stringResource(R.string.sec_health))
                 KeyValue(stringResource(R.string.kv_design_capacity), Fmt.mah(cap.designMah))
                 KeyValue(stringResource(R.string.kv_measured_capacity), Fmt.mah(cap.estimatedMah))
                 KeyValue(stringResource(R.string.kv_os_health), cap.osHealthPct?.let { "$it%" } ?: "—")
+                cap.estimate?.let { e ->
+                    KeyValue(
+                        stringResource(R.string.kv_capacity_range),
+                        stringResource(R.string.capacity_range_value, e.lowMah, e.highMah, e.samples)
+                    )
+                    KeyValue(
+                        stringResource(R.string.kv_capacity_confidence),
+                        stringResource(
+                            when (e.confidence) {
+                                2 -> R.string.conf_high
+                                1 -> R.string.conf_mid
+                                else -> R.string.conf_low
+                            }
+                        )
+                    )
+                    if (e.source == CapacityEstimate.FROM_CURRENT) {
+                        Text(
+                            stringResource(R.string.capacity_source_current), style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                }
+                cap.trendInfo?.let { t ->
+                    KeyValue(
+                        stringResource(R.string.kv_capacity_trend),
+                        stringResource(R.string.trend_value, String.format(Locale.US, "%+.1f %%", t.pctPerMonth))
+                    )
+                    val months = t.monthsTo80
+                    KeyValue(
+                        stringResource(R.string.kv_months_to_80),
+                        when {
+                            months == null -> "—"
+                            months <= 0.05 -> stringResource(R.string.months_reached)
+                            else -> stringResource(R.string.months_value, Fmt.num1(months))
+                        }
+                    )
+                }
+                TextButton(onClick = { editCap = true }) {
+                    Text(stringResource(R.string.action_edit) + " · " + stringResource(R.string.set_design_capacity))
+                }
                 if (cap.trend.size >= 2) {
                     Text(
                         stringResource(R.string.chart_trend), style = MaterialTheme.typography.labelMedium,
@@ -141,6 +191,16 @@ fun ReportsScreen(vm: MainVM, onMessage: (String) -> Unit) {
                 KeyValue(stringResource(R.string.kv_max_speed), Fmt.pctH(r.maxChargePctH))
                 KeyValue(stringResource(R.string.kv_avg_current), Fmt.ma(r.avgChargeMa))
                 KeyValue(stringResource(R.string.kv_max_current), Fmt.ma(r.maxChargeMa))
+                KeyValue(
+                    stringResource(R.string.kv_charge_speed_ma),
+                    Health.pctHToMa(r.avgChargePctH, capMah)?.let { "≈ " + Fmt.ma(it) } ?: "—"
+                )
+                KeyValue(stringResource(R.string.kv_avg_power), Fmt.watts(r.avgChargeW))
+                KeyValue(stringResource(R.string.kv_est_full), Fmt.durationOrDash(ctx, r.estFullChargeMs))
+                KeyValue(
+                    stringResource(R.string.kv_full_hold),
+                    if (r.fullHoldMs > 0L) Fmt.duration(ctx, r.fullHoldMs) + " (" + Fmt.share(r.fullHoldShare) + ")" else "—"
+                )
                 KeyValue(stringResource(R.string.kv_avg_duration), Fmt.durationOrDash(ctx, r.avgChargeDurMs))
                 KeyValue(stringResource(R.string.kv_avg_to_full), Fmt.durationOrDash(ctx, r.avgTimeTo100Ms))
                 KeyValue(stringResource(R.string.kv_full_charges), r.fullCharges.toString())
@@ -214,10 +274,16 @@ fun ReportsScreen(vm: MainVM, onMessage: (String) -> Unit) {
                 KeyValue(stringResource(R.string.kv_speed_screen_on), Fmt.pctH(r.screenOnPctH))
                 KeyValue(stringResource(R.string.kv_speed_screen_off), Fmt.pctH(r.screenOffPctH))
                 KeyValue(stringResource(R.string.kv_avg_current), Fmt.ma(r.avgDischargeMa))
+                KeyValue(
+                    stringResource(R.string.kv_discharge_ma),
+                    Health.pctHToMa(r.dischargePctH, capMah)?.let { "≈ " + Fmt.ma(it) } ?: "—"
+                )
+                KeyValue(stringResource(R.string.kv_avg_power), Fmt.watts(r.avgDischargeW))
                 KeyValue(stringResource(R.string.kv_life_estimate), Fmt.hours(r.fullLifeHours))
                 KeyValue(stringResource(R.string.kv_life_screen_on), Fmt.hours(r.screenOnLifeHours))
                 KeyValue(stringResource(R.string.kv_life_screen_off), Fmt.hours(r.screenOffLifeHours))
                 KeyValue(stringResource(R.string.kv_discharged), "${r.dischargedPct}%")
+                KeyValue(stringResource(R.string.kv_deep), r.deepDischarges.toString())
                 KeyValue(stringResource(R.string.kv_idle), Fmt.pctH(r.idle.pctH))
                 KeyValue(stringResource(R.string.kv_idle_hours), if (r.idle.hours > 0) Fmt.hours(r.idle.hours) else "—")
                 val worstTs = r.idle.worstTs
@@ -259,6 +325,14 @@ fun ReportsScreen(vm: MainVM, onMessage: (String) -> Unit) {
                 SectionTitle(stringResource(R.string.sec_temperature))
                 KeyValue(stringResource(R.string.kv_avg_temp), Fmt.tempC(r.avgTempC))
                 KeyValue(stringResource(R.string.kv_max_temp), Fmt.tempC(r.maxTempC))
+                KeyValue(
+                    stringResource(R.string.kv_time_hot),
+                    if (r.thermalTotalMs > 0L) Fmt.duration(ctx, r.thermalHotMs) + " (" + Fmt.share(r.hotShare) + ")" else "—"
+                )
+                KeyValue(
+                    stringResource(R.string.kv_time_very_hot),
+                    if (r.thermalTotalMs > 0L) Fmt.duration(ctx, r.thermalVeryHotMs) + " (" + Fmt.share(r.veryHotShare) + ")" else "—"
+                )
                 if (r.tempPoints.size >= 2) {
                     val lo = (r.tempPoints.minOf { it.y } - 2f).coerceAtLeast(0f)
                     val hi = (r.tempPoints.maxOf { it.y } + 2f).coerceAtLeast(lo + 8f)
@@ -298,6 +372,17 @@ fun ReportsScreen(vm: MainVM, onMessage: (String) -> Unit) {
                 ) { Text(stringResource(R.string.export_csv_sessions)) }
             }
         }
+    }
+
+    if (editCap) {
+        DesignCapacityDialog(
+            current = settings.designMah, detected = detectedMah,
+            onSave = { v ->
+                vm.settings.update { it.copy(designMah = v) }
+                editCap = false
+            },
+            onDismiss = { editCap = false }
+        )
     }
 }
 

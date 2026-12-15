@@ -89,4 +89,19 @@ class SettingsStore(context: Context) {
     var lastWeekly: Long
         get() = sp.getLong("last_weekly", 0L)
         set(v) { sp.edit().putLong("last_weekly", v).apply() }
+
+    /** The user confirmed the phone maker's autostart option is on (it cannot be detected). */
+    var oemDone: Boolean
+        get() = sp.getBoolean("oem_done", false)
+        set(v) { sp.edit().putBoolean("oem_done", v).apply() }
+
+    /** The notification permission dialog was shown once; after a refusal only system settings can grant it. */
+    var askedNotif: Boolean
+        get() = sp.getBoolean("asked_notif", false)
+        set(v) { sp.edit().putBoolean("asked_notif", v).apply() }
+
+    /** The setup checklist was opened automatically once. */
+    var setupShown: Boolean
+        get() = sp.getBoolean("setup_shown", false)
+        set(v) { sp.edit().putBoolean("setup_shown", v).apply() }
 }

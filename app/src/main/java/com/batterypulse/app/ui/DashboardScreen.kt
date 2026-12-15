@@ -30,12 +30,14 @@ import com.batterypulse.app.monitor.MonitorState
 import kotlin.math.abs
 
 @Composable
-fun DashboardScreen(vm: MainVM, onToggle: () -> Unit) {
+fun DashboardScreen(vm: MainVM, onToggle: () -> Unit, onOpenSetup: () -> Unit) {
     val ctx = LocalContext.current
     val live by MonitorState.flow.collectAsStateWithLifecycle()
     val dash by vm.dash.collectAsStateWithLifecycle()
     val cap by vm.capacity.collectAsStateWithLifecycle()
     val now by rememberNow()
+    val setup by rememberSetupState()
+    val rating by vm.rating.collectAsStateWithLifecycle()
 
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -63,6 +65,11 @@ fun DashboardScreen(vm: MainVM, onToggle: () -> Unit) {
                     }
                 }
             }
+        }
+
+        // ---- something needed for reliable tracking is not allowed yet
+        if (setup.missing > 0) {
+            item { SetupBanner(setup.missing, onOpenSetup) }
         }
 
         // ---- hero: gauge + state
@@ -145,6 +152,9 @@ fun DashboardScreen(vm: MainVM, onToggle: () -> Unit) {
                 )
             }
         }
+
+        // ---- battery rating
+        item { RatingPanel(rating) }
 
         // ---- 24 h chart
         item {
