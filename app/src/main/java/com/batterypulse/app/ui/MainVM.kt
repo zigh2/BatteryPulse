@@ -16,6 +16,7 @@ import com.batterypulse.app.data.Kind
 import com.batterypulse.app.data.LocaleHelper
 import com.batterypulse.app.data.Report
 import com.batterypulse.app.data.Session
+import com.batterypulse.app.data.UsageReport
 import com.batterypulse.app.export.Exporter
 import com.batterypulse.app.export.ReportBuilder
 import kotlinx.coroutines.Dispatchers
@@ -58,6 +59,24 @@ class MainVM(app: Application) : AndroidViewModel(app) {
         .mapLatest { c -> ReportBuilder.rating(store, c) }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Apps tab window: 0 = today, 1 = 7 days, 2 = 30 days, 3 = everything stored. */
+    val usageRange = MutableStateFlow(1)
+
+    /** The app whose detail page is open (null = the list). */
+    val selectedApp = MutableStateFlow<String?>(null)
+
+    /** App usage for the chosen window; only computed while the Apps tab is on screen. */
+    val usage: StateFlow<UsageReport?> = combine(store.changes, usageRange) { _, r -> r }
+        .mapLatest { r -> ReportBuilder.usage(store, r, null) }
+        .flowOn(Dispatchers.IO)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The same window for the selected app alone. */
+    val appDetail: StateFlow<UsageReport?> = combine(store.changes, usageRange, selectedApp) { _, r, p -> Pair(r, p) }
+        .mapLatest { (r, p) -> if (p == null) null else ReportBuilder.usage(store, r, p) }
+        .flowOn(Dispatchers.IO)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Last 24 hours, for the dashboard. */
     val dash: StateFlow<Report> = store.changes

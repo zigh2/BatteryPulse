@@ -48,6 +48,20 @@ battery optimisation, background restriction, device-admin role, the maker's aut
 **Restarts.** If the process or the phone was down, the session that is still open is closed at the last heartbeat and a
 `STOP` row is written there, so gaps are never counted as charging, discharging or screen time.
 
+## App usage
+
+`UsageCollector` reads Android's usage events (needs the user-granted *Usage access*; the system only keeps about a week)
+every 15 minutes from the service tick and the watchdog, and on opening the Apps tab. `AppUsage.buildSpans` turns them into
+foreground *spans* (an app that is still open at the end of a read is carried over to the next one, so nothing is counted
+twice) and counts unlock and screen-on moments. Spans and marks live in the tables `app_spans` and `usage_marks` (database
+version 3) and are pruned with the same retention as the battery events.
+
+`AppUsage.report` clips the spans to the chosen window, joins stretches of one app less than 5 s apart (one *opening*),
+splits them at midnight and hour boundaries and gives per-app, per-day and per-hour numbers. `AppUsage.attributeDrain`
+shares each discharge step (1 %) between the apps that were on the screen during it and the idle time, weighting a minute
+with an app open by the screen-on / screen-off drain ratio of the same period (2 to 30, 8 when unknown). It is an estimate
+and cannot see background work.
+
 ## Statistics
 
 - **Speed** of a session is the percent moved divided by the time it took. A charging session stops counting at 100 %.

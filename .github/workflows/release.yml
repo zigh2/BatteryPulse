@@ -5,7 +5,7 @@ name: Release
 #  A) New project files reach main (GitHub Zip Sync, plain git, a web upload...):
 #     the workflow builds that state and publishes it when its version has no release yet.
 #     The version comes from the VERSION file.
-#  B) A zip is dropped into  incoming/  (for example BatteryPulse-v0.03.zip): the workflow
+#  B) A zip is dropped into  incoming/  (for example BatteryPulse-v1.02.zip): the workflow
 #     replaces the project with it, builds, commits the new state, removes the zip and publishes.
 #  C) By hand from the Actions tab: leave "zip" empty to release the project as it is.
 #
@@ -90,12 +90,12 @@ jobs:
               VERSION=$(head -n1 VERSION | tr -d '[:space:]' | sed 's/^[vV]//')
             fi
             if [ -z "$VERSION" ]; then
-              echo "::error::No version found: add a VERSION file (for example 0.03)"
+              echo "::error::No version found: add a VERSION file (for example 1.02)"
               exit 1
             fi
           fi
           if ! echo "$VERSION" | grep -qE '^[0-9]+(\.[0-9]+){1,2}$'; then
-            echo "::error::No valid version found (a VERSION file or a name like BatteryPulse-v0.03.zip). Got: '$VERSION'"
+            echo "::error::No valid version found (a VERSION file or a name like BatteryPulse-v1.02.zip). Got: '$VERSION'"
             exit 1
           fi
           IFS=. read -r MAJOR MINOR PATCH <<< "$VERSION"
@@ -195,7 +195,7 @@ jobs:
           gradle testDebugUnitTest assembleRelease --stacktrace
           APK=$(ls app/build/outputs/apk/release/*.apk | head -n1)
           mkdir -p "$RUNNER_TEMP/dist"
-          # One asset per release, named with the version: BatteryPulse-v0.03.apk
+          # One asset per release, named with the version: BatteryPulse-v1.02.apk
           cp "$APK" "$RUNNER_TEMP/dist/BatteryPulse-v${VERSION}.apk"
 
       - name: Commit the new project state

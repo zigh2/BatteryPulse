@@ -104,6 +104,7 @@ object KeepAlive {
             disarm(ctx)
             return false
         }
+        UsageCollector.syncIfDue(ctx)
         if (needsRestart(ctx)) {
             tryStart(ctx)
             return true

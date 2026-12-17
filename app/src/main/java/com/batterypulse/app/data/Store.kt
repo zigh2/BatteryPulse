@@ -35,16 +35,34 @@ class Store(private val ctx: Context) {
                     n_ma INTEGER NOT NULL)"""
             )
             db.execSQL("CREATE INDEX idx_sessions_start ON sessions(start_ms)")
+            createUsageTables(db)
         }
 
         override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
             if (oldVersion < 2) db.execSQL("ALTER TABLE events ADD COLUMN step_ms INTEGER NOT NULL DEFAULT -1")
+            if (oldVersion < 3) createUsageTables(db)
+        }
+
+        /** Foreground stretches of apps and the unlock / screen-on moments (version 3). */
+        private fun createUsageTables(db: SQLiteDatabase) {
+            db.execSQL(
+                """CREATE TABLE IF NOT EXISTS app_spans(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    pkg TEXT NOT NULL, start_ms INTEGER NOT NULL, end_ms INTEGER NOT NULL)"""
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_spans_start ON app_spans(start_ms)")
+            db.execSQL(
+                """CREATE TABLE IF NOT EXISTS usage_marks(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    ts INTEGER NOT NULL, kind INTEGER NOT NULL)"""
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_marks_ts ON usage_marks(ts)")
         }
     }
 
     companion object {
         const val DB_NAME = "batterypulse.db"
-        const val DB_VERSION = 2
+        const val DB_VERSION = 3
     }
 
     private var helper = Helper(ctx)
@@ -194,6 +212,62 @@ class Store(private val ctx: Context) {
         bump()
     }
 
+    // ------------------------------------------------------------ app usage
+
+    @Synchronized
+    fun insertUsage(spans: List<AppSpan>, marks: List<UsageMark>) {
+        if (spans.isEmpty() && marks.isEmpty()) return
+        val d = db
+        d.beginTransaction()
+        try {
+            for (s in spans) {
+                d.insert("app_spans", null, ContentValues().apply {
+                    put("pkg", s.pkg); put("start_ms", s.startMs); put("end_ms", s.endMs)
+                })
+            }
+            for (m in marks) {
+                d.insert("usage_marks", null, ContentValues().apply { put("ts", m.ts); put("kind", m.kind) })
+            }
+            d.setTransactionSuccessful()
+        } finally {
+            d.endTransaction()
+        }
+        bump()
+    }
+
+    /** Foreground stretches that overlap [from]..[to], oldest first. */
+    @Synchronized
+    fun appSpans(from: Long, to: Long): List<AppSpan> {
+        val out = ArrayList<AppSpan>()
+        db.rawQuery(
+            "SELECT pkg, start_ms, end_ms FROM app_spans WHERE end_ms > ? AND start_ms < ? ORDER BY start_ms",
+            arrayOf(from.toString(), to.toString())
+        ).use { c -> while (c.moveToNext()) out.add(AppSpan(c.getString(0), c.getLong(1), c.getLong(2))) }
+        return out
+    }
+
+    @Synchronized
+    fun usageMarks(from: Long, to: Long): List<UsageMark> {
+        val out = ArrayList<UsageMark>()
+        db.rawQuery(
+            "SELECT ts, kind FROM usage_marks WHERE ts >= ? AND ts <= ? ORDER BY ts",
+            arrayOf(from.toString(), to.toString())
+        ).use { c -> while (c.moveToNext()) out.add(UsageMark(c.getLong(0), c.getInt(1))) }
+        return out
+    }
+
+    /** Start of the oldest stored foreground stretch, or null when nothing was recorded yet. */
+    @Synchronized
+    fun firstSpanStart(): Long? =
+        db.rawQuery("SELECT MIN(start_ms) FROM app_spans", null).use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null }
+
+    @Synchronized
+    fun clearUsage() {
+        db.delete("app_spans", null, null)
+        db.delete("usage_marks", null, null)
+        bump()
+    }
+
     // ------------------------------------------------------------ housekeeping
 
     @Synchronized
@@ -201,6 +275,8 @@ class Store(private val ctx: Context) {
         val cutoff = System.currentTimeMillis() - retentionDays * DAY_MS
         db.delete("events", "ts < ?", arrayOf(cutoff.toString()))
         db.delete("sessions", "end_ms IS NOT NULL AND end_ms < ?", arrayOf(cutoff.toString()))
+        db.delete("app_spans", "end_ms < ?", arrayOf(cutoff.toString()))
+        db.delete("usage_marks", "ts < ?", arrayOf(cutoff.toString()))
         bump()
     }
 

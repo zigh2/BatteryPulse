@@ -1,20 +1,20 @@
 # Releases and the incoming folder
 
 BatteryPulse releases are built by the **Release** workflow ([`release.yml`](../.github/workflows/release.yml)). Every release has
-one asset named with the version, `BatteryPulse-vX.YY.apk`, and notes taken from [`CHANGELOG.md`](../CHANGELOG.md) followed by the APK's
+one asset named with the version, `BatteryPulse-v<version>.apk`, and notes taken from [`CHANGELOG.md`](../CHANGELOG.md) followed by the APK's
 SHA-256. The published APK is always the minified release build (R8 and resource shrinking).
 
 Download links:
 - latest release page: `https://github.com/zigh2/BatteryPulse/releases/latest`
-- one version: `https://github.com/zigh2/BatteryPulse/releases/download/vX.YY/BatteryPulse-vX.YY.apk`
+- one version: `https://github.com/zigh2/BatteryPulse/releases/download/v<version>/BatteryPulse-v<version>.apk`
 
 ## The version
 
-The version lives in one place, the [`VERSION`](../VERSION) file (for example `0.03`). `app/build.gradle.kts` reads it, and
-`versionCode` is `major*10000 + minor*100 + patch` (`0.03` gives `300`), so minor and patch numbers must be 99 or less.
+The version lives in one place, the [`VERSION`](../VERSION) file (for example `1.02`). `app/build.gradle.kts` reads it, and
+`versionCode` is `major*10000 + minor*100 + patch` (`1.02` gives `10200`), so minor and patch numbers must be 99 or less.
 For every new version:
 1. change `VERSION`;
-2. add a section `## [X.YY]` below `## [Unreleased]` in `CHANGELOG.md`. It becomes the release notes, and CI fails if it is missing.
+2. add a section `## [<version>]` below `## [Unreleased]` in `CHANGELOG.md`. It becomes the release notes, and CI fails if it is missing.
 
 ## Three ways to publish
 
@@ -23,9 +23,9 @@ For every new version:
    Nothing else to do. If the version already has a release, the run does nothing.
 2. **By hand.** Open the *Actions* tab, choose **Release**, press *Run workflow* and leave *zip* empty: the project as it is on
    `main` is built and released. Tick *force* to rebuild and re-upload the APK of a version that is already released.
-3. **Zip drop.** Upload `BatteryPulse-vX.YY.zip` into this folder on `main`. The workflow replaces the project with the zip
+3. **Zip drop.** Upload `BatteryPulse-v<version>.zip` into this folder on `main`. The workflow replaces the project with the zip
    contents (keeping `.git`, this folder and `.github/workflows/`), builds, commits the new state, deletes the zip and
-   publishes. The version is read from the `VERSION` file inside the zip, otherwise from the zip name (`v0.03` or `v0_03`).
+   publishes. The version is read from the `VERSION` file inside the zip, otherwise from the zip name (`v1.02` or `v1_02`).
    `scripts/pack.sh` makes such a zip.
 
 If the tests or the build fail, **nothing is published**. In the sync case the repository keeps the new files; fix the problem

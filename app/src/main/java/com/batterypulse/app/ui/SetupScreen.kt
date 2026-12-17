@@ -50,6 +50,7 @@ import com.batterypulse.app.monitor.MonitorState
 import com.batterypulse.app.monitor.Oem
 import com.batterypulse.app.monitor.SetupCheck
 import com.batterypulse.app.monitor.SetupState
+import com.batterypulse.app.monitor.UsageCollector
 import kotlinx.coroutines.delay
 
 /** Re-reads what is allowed every 1.5 s, so the checklist reacts when the user comes back from a system screen. */
@@ -287,6 +288,23 @@ fun SetupScreen(vm: MainVM, onClose: () -> Unit) {
                                 Oem.openAppDetails(ctx)
                             }
                         }) { Text(stringResource(R.string.setup_admin_enable)) }
+                    }
+                }
+            }
+        }
+
+        // ---- optional: usage access for the Apps tab
+        item {
+            SetupItem(
+                stringResource(R.string.setup_usage_title), stringResource(R.string.setup_usage_desc),
+                if (st.usageAccess) ok else stringResource(R.string.setup_optional),
+                if (st.usageAccess) okColor else MaterialTheme.colorScheme.onSurfaceVariant
+            ) {
+                if (!st.usageAccess) {
+                    ButtonRow {
+                        FilledTonalButton(onClick = { UsageCollector.openAccessSettings(ctx) }) {
+                            Text(stringResource(R.string.apps_perm_button))
+                        }
                     }
                 }
             }

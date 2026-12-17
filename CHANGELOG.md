@@ -5,6 +5,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Rel
 
 ## [Unreleased]
 
+## [0.05]
+
+### Added
+- **Apps tab: app usage tracking.** Screen time per app, how many times and how long each app was opened, daily and hour-of-day charts, unlocks and screen-on counts, a period chooser (today, 7 days, 30 days, everything stored), a detail page per app, and a CSV export. History is kept in the app's own database, so it lasts longer than the week Android remembers. It needs the optional *Usage access* permission, which can be granted from the Apps tab or the setup checklist; nothing leaves the phone.
+- **Estimated battery use per app.** Each 1 % of battery lost is shared between the apps that were on the screen at that time and the idle time, with screen time counting several times more than idle time. It is an estimate and cannot see background work.
+- Settings for the feature on the Apps tab: switch tracking off and delete the stored app usage.
+
+### Changed
+- The database is now at version 3 (two new tables). Existing data and old backups are kept and upgraded automatically.
+- Tapping a tab while the setup page is open now leaves the setup page.
+- Documentation no longer shows a concrete or placeholder version number where it could be mistaken for the current one; the *Latest release* badge shows it.
+
 ## [0.04]
 
 ### Added

@@ -337,4 +337,51 @@
     <string name="setup_how_title">كيف يبقى التتبع يعمل</string>
     <string name="setup_how_desc">خدمة أمامية، ومنبّه لإعادة التشغيل كل 10 دقائق، ومهمة خلفية دورية تبقى بعد إعادة تشغيل الهاتف، وإعادة تشغيل تلقائية عند إغلاق التطبيق من القائمة، وتشغيل بعد إعادة تشغيل الهاتف.</string>
     <string name="set_open_setup">فتح قائمة الإعداد</string>
+
+    <!-- 0.05: app usage -->
+    <string name="tab_apps">التطبيقات</string>
+    <string name="apps_title">استخدام التطبيقات</string>
+    <string name="apps_perm_title">السماح بالوصول إلى بيانات الاستخدام</string>
+    <string name="apps_perm_desc">لعرض التطبيقات التي تستخدمها ومدة كل منها يطلب أندرويد منك منح «الوصول إلى بيانات الاستخدام». يقرأ BatteryPulse فقط أي تطبيق كان على الشاشة ومتى، ولا يخرج شيء من الهاتف. وهذه صلاحية مختلفة عن دور مدير الجهاز الاختياري الذي لا يمنح أي وصول إلى استخدام التطبيقات.</string>
+    <string name="apps_perm_button">فتح إعدادات الوصول إلى الاستخدام</string>
+    <string name="apps_no_data">لا استخدام مسجّل لهذه الفترة بعد. استعمل الهاتف قليلاً أو اختر فترة أطول.</string>
+    <string name="apps_stat_time">وقت الشاشة في التطبيقات</string>
+    <string name="apps_stat_unlocks">مرات فتح القفل</string>
+    <string name="apps_stat_apps">تطبيقات مستخدمة</string>
+    <string name="apps_stat_screen_on">مرات تشغيل الشاشة</string>
+    <string name="apps_stat_per_day">%1$s يومياً</string>
+    <string name="apps_sec_daily">الاستخدام اليومي (ساعات)</string>
+    <string name="apps_sec_daily_min">الاستخدام اليومي (دقائق)</string>
+    <string name="apps_sec_hours">متى تستخدم الهاتف (دقائق في كل ساعة)</string>
+    <string name="apps_sec_top">أكثر التطبيقات استخداماً</string>
+    <string name="apps_row_sub">%1$s من الاستخدام · فُتح %2$d مرة</string>
+    <string name="apps_sec_drain">استهلاك البطارية التقديري لكل تطبيق</string>
+    <string name="apps_drain_hint" formatted="false">تقدير: كل 1% تفقده البطارية يُوزَّع على التطبيقات التي كانت على الشاشة وقتها، ووقت الشاشة يُحسب أضعاف وقت الخمول. ولا يرى ما يعمل في الخلفية.</string>
+    <string name="apps_drain_idle">لا تطبيق على الشاشة (خمول)</string>
+    <string name="apps_drain_total">إجمالي البطارية المحسوبة</string>
+    <string name="apps_detail_total">الوقت في التطبيق</string>
+    <string name="apps_detail_share">حصته من كل الاستخدام</string>
+    <string name="apps_detail_opens">مرات الفتح</string>
+    <string name="apps_detail_avg">متوسط مدة الاستخدام الواحدة</string>
+    <string name="apps_detail_longest">أطول مدة متواصلة</string>
+    <string name="apps_detail_days">أيام الاستخدام</string>
+    <string name="apps_detail_last">آخر استخدام</string>
+    <string name="apps_detail_drain">استهلاك البطارية التقديري</string>
+    <string name="apps_detail_drain_h">البطارية في كل ساعة استخدام</string>
+    <string name="apps_share_csv">مشاركة ملخص التطبيقات (CSV)</string>
+    <string name="apps_track_switch">تتبع استخدام التطبيقات</string>
+    <string name="apps_track_desc">يقرأ إحصاءات الاستخدام كل 15 دقيقة ويحفظها في قاعدة بيانات التطبيق نفسه، فتبقى أطول من الأسبوع الذي يحتفظ به أندرويد.</string>
+    <string name="apps_clear">حذف بيانات استخدام التطبيقات</string>
+    <string name="apps_clear_confirm">حذف كل بيانات استخدام التطبيقات المخزّنة؟ لا يتأثر سجل البطارية.</string>
+    <string name="col_app">التطبيق</string>
+    <string name="col_package">الحزمة</string>
+    <string name="col_minutes">الدقائق</string>
+    <string name="col_share_pct">الحصة (%)</string>
+    <string name="col_opens">مرات الفتح</string>
+    <string name="col_longest_min">أطول مدة (دقيقة)</string>
+    <string name="col_active_days">أيام الاستخدام</string>
+    <string name="col_last_used">آخر استخدام</string>
+    <string name="col_drain_pct">البطارية (%)</string>
+    <string name="setup_usage_title">الوصول إلى بيانات استخدام التطبيقات (اختياري)</string>
+    <string name="setup_usage_desc">يتيح لتبويب التطبيقات عرض ما تستخدمه من تطبيقات ومدة كل منها. يُقرأ فقط التطبيق الذي على الشاشة ووقته، ولا يخرج شيء من الهاتف. ودور مدير الجهاز لا يمنح هذا الوصول.</string>
 </resources>

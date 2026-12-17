@@ -9,5 +9,6 @@ Please **do not** open a public issue. Use GitHub's private vulnerability report
 You can expect an initial response within 7 days.
 
 ## Scope notes
-BatteryPulse keeps all its data on the phone and declares no network permission.
+BatteryPulse keeps all its data on the phone and declares no network permission. The optional *Usage access* permission only lets
+it read which app was on the screen and when; that data stays in the app's own database and is never sent anywhere.
 The signing key in `app/batterypulse.keystore` is a public convenience key (see [README](README.md#signing)); it is not a secret and is not a vulnerability report.

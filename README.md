@@ -31,6 +31,7 @@
 | **Standby drain** | Battery lost while the screen stayed off for an hour or more (nights, idle), plus the worst period, the quickest way to spot a rogue app. |
 | **Charger comparison** | Speed, current and power per charger type (AC / USB / wireless) and the average time from 80 % to 100 %. |
 | **Battery health** | Capacity measured from the charge counter (over long charges) with its range and a confidence level, its trend over the weeks and the time until 80 % health, compared with the design capacity; equivalent full cycles, and the OS-reported health / cycle count where the phone provides it. The design capacity can be typed in as a number. |
+| **App usage** | The *Apps* tab shows screen time per app, how often and how long each was opened, daily and hour-of-day charts, unlocks and screen-on counts, a detail page per app and a CSV export, plus an **estimate of the battery each app used**. It needs the optional *Usage access* permission (unrelated to the device-administrator role). |
 | **Battery rating** | A 0–100 score with a grade, built from capacity health, time spent hot, time held at 100 % on the charger, deep discharges and cycle wear, with advice for the weakest factors. |
 | **Live dashboard** | Animated gauge, time to full or to empty, current, power, voltage, temperature, health status and a 24-hour chart with charging periods shaded. |
 | **Reports** | 24 h / 7 d / 30 d / all-time statistics with level, charging-speed, daily-discharge, daily-screen-time and temperature charts. |
@@ -40,14 +41,14 @@
 | **Gaps** | Periods with no data are shaded grey and the line is not drawn across them. |
 | **Alerts** | Fully charged, custom charge limit (e.g. 80 %), low battery and high temperature. |
 | **Always on** | A setup checklist on the start page shows what is not allowed yet (notifications first) and fixes it in one tap. Several safety nets restart tracking if the system or a phone-maker cleaner stops it. |
-| **Private** | No internet permission, no ads, no analytics. Everything stays on the phone. |
+| **Private** | No internet permission, no ads, no analytics. Everything stays on the phone. The only sensitive permission is the optional *Usage access* for the Apps tab. |
 | **Look** | Material 3, light / dark / system, optional Material You colours, English and Arabic (RTL) with an in-app language switch. |
 | **Light** | No third-party libraries besides AndroidX / Compose. Hand-written XLSX writer, native PDF. |
 
 ## Install
 
 Download the APK from the **[latest release](https://github.com/zigh2/BatteryPulse/releases/latest)** and install it on Android 8.0 or newer.
-Each release has a single file named `BatteryPulse-vX.YY.apk`, and its SHA-256 is in the release notes. Older versions are on the
+Each release has a single file named `BatteryPulse-v<version>.apk` (the current version is on the *Latest release* badge above), and its SHA-256 is in the release notes. Older versions are on the
 [Releases](https://github.com/zigh2/BatteryPulse/releases) page.
 
 > **Tip:** when the start page shows *Setup needed*, open the checklist and allow **notifications** and **unrestricted
@@ -92,7 +93,7 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for details.
 
 Releases are built by GitHub Actions; the details are in [`incoming/README.md`](incoming/README.md). In short: when a new version in
 the [`VERSION`](VERSION) file reaches `main` (a normal push or a sync), the workflow runs the unit tests, builds the minified release
-APK and publishes a Release with `BatteryPulse-vX.YY.apk`, the notes from [`CHANGELOG.md`](CHANGELOG.md) and the SHA-256.
+APK and publishes a Release with `BatteryPulse-v<version>.apk`, the notes from [`CHANGELOG.md`](CHANGELOG.md) and the SHA-256.
 A release can also be started by hand from the *Actions* tab, or by dropping a project zip into `incoming/`.
 If the version already has a release, nothing happens. `scripts/pack.sh` makes a project zip (`dist/BatteryPulse-v<VERSION>.zip`).
 
@@ -116,10 +117,11 @@ The Gradle wrapper script is not committed: use an installed Gradle 8.9 or newer
 
 ```
 app/src/main/java/com/batterypulse/app
- ├─ monitor/   MonitorService (foreground), BatteryReader, MonitorState, BootReceiver
- ├─ data/      Store (SQLite), Models, Analytics (all statistics), Settings, Fmt
+ ├─ monitor/   MonitorService (foreground), BatteryReader, MonitorState, BootReceiver,
+ │              KeepAlive (watchdog alarm and job), Setup, Oem, UsageCollector
+ ├─ data/      Store (SQLite), Models, Analytics, Health (capacity and rating), AppUsage, Settings, Fmt
  ├─ export/    Exporter: CSV, XLSX and PDF writers
- └─ ui/        Jetpack Compose: Dashboard, History, Reports, Settings
+ └─ ui/        Jetpack Compose: Dashboard, History, Reports, Apps, Settings, Setup
 ```
 
 ## Contributing and security

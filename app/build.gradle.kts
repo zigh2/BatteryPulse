@@ -6,7 +6,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// The version lives in the VERSION file at the repo root (for example "0.03").
+// The version lives in the VERSION file at the repo root (for example "1.02").
 // versionCode = major * 10000 + minor * 100 + patch, so it always grows with the version and does not depend on
 // the build number. The release workflow and the CI hygiene check apply the same limits.
 val appVersionName: String = rootProject.file("VERSION").readText().trim()

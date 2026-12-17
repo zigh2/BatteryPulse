@@ -100,6 +100,24 @@ class SettingsStore(context: Context) {
         get() = sp.getBoolean("asked_notif", false)
         set(v) { sp.edit().putBoolean("asked_notif", v).apply() }
 
+    /** App usage tracking (needs the "usage access" permission); on by default once it is granted. */
+    var usageEnabled: Boolean
+        get() = sp.getBoolean("usage_enabled", true)
+        set(v) { sp.edit().putBoolean("usage_enabled", v).apply() }
+
+    /** Until when the usage events were read, and the app that was open at that moment (carried to the next read). */
+    var usageLastTs: Long
+        get() = sp.getLong("usage_last_ts", 0L)
+        set(v) { sp.edit().putLong("usage_last_ts", v).apply() }
+
+    var usageOpenPkg: String
+        get() = sp.getString("usage_open_pkg", "") ?: ""
+        set(v) { sp.edit().putString("usage_open_pkg", v).apply() }
+
+    var usageOpenStart: Long
+        get() = sp.getLong("usage_open_start", 0L)
+        set(v) { sp.edit().putLong("usage_open_start", v).apply() }
+
     /** The setup checklist was opened automatically once. */
     var setupShown: Boolean
         get() = sp.getBoolean("setup_shown", false)

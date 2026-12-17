@@ -33,7 +33,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.batterypulse.app.R
@@ -91,22 +96,27 @@ fun AppRoot(vm: MainVM) {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                 val colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer)
                 NavigationBarItem(
-                    selected = tab == 0, onClick = { tab = 0 }, colors = colors,
+                    selected = tab == 0, onClick = { tab = 0; showSetup = false }, colors = colors,
                     icon = { Icon(Icons.Filled.Home, contentDescription = null) },
                     label = { Text(stringResource(R.string.tab_dashboard)) }
                 )
                 NavigationBarItem(
-                    selected = tab == 1, onClick = { tab = 1 }, colors = colors,
+                    selected = tab == 1, onClick = { tab = 1; showSetup = false }, colors = colors,
                     icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
                     label = { Text(stringResource(R.string.tab_history)) }
                 )
                 NavigationBarItem(
-                    selected = tab == 2, onClick = { tab = 2 }, colors = colors,
+                    selected = tab == 2, onClick = { tab = 2; showSetup = false }, colors = colors,
                     icon = { Icon(Icons.Filled.DateRange, contentDescription = null) },
                     label = { Text(stringResource(R.string.tab_reports)) }
                 )
                 NavigationBarItem(
-                    selected = tab == 3, onClick = { tab = 3 }, colors = colors,
+                    selected = tab == 3, onClick = { tab = 3; showSetup = false }, colors = colors,
+                    icon = { Icon(AppsIcon, contentDescription = null) },
+                    label = { Text(stringResource(R.string.tab_apps)) }
+                )
+                NavigationBarItem(
+                    selected = tab == 4, onClick = { tab = 4; showSetup = false }, colors = colors,
                     icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
                     label = { Text(stringResource(R.string.tab_settings)) }
                 )
@@ -121,9 +131,25 @@ fun AppRoot(vm: MainVM) {
                     0 -> DashboardScreen(vm, onToggle) { showSetup = true }
                     1 -> HistoryScreen(vm, onMessage)
                     2 -> ReportsScreen(vm, onMessage)
+                    3 -> AppsScreen(vm, onMessage)
                     else -> SettingsScreen(vm, onMessage) { showSetup = true }
                 }
             }
         }
     }
 }
+
+/** The "apps" grid icon (not part of the core icon set). */
+private val AppsIcon: ImageVector = ImageVector.Builder(
+    name = "Apps", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f
+).path(fill = SolidColor(Color.Black)) {
+    for (x in listOf(4f, 10f, 16f)) {
+        for (y in listOf(4f, 10f, 16f)) {
+            moveTo(x, y)
+            horizontalLineToRelative(4f)
+            verticalLineToRelative(4f)
+            horizontalLineToRelative(-4f)
+            close()
+        }
+    }
+}.build()

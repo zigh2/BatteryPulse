@@ -13,6 +13,7 @@ import com.batterypulse.app.R
 import com.batterypulse.app.data.BatteryEvent
 import com.batterypulse.app.data.BatteryRating
 import com.batterypulse.app.data.Capacity
+import com.batterypulse.app.data.UsageReport
 import com.batterypulse.app.data.Fmt
 import com.batterypulse.app.data.HOUR_MS
 import com.batterypulse.app.data.Kind
@@ -69,6 +70,28 @@ object Exporter {
             Format.CSV_EVENTS -> writeCsv(file, eventHeader(ctx), eventRows(ctx, d))
             Format.CSV_SESSIONS -> writeCsv(file, sessionHeader(ctx), sessionRows(ctx, d))
         }
+        return file
+    }
+
+    /** One row per app for the chosen period; [label] turns a package name into the app's name. */
+    fun csvApps(ctx: Context, report: UsageReport, label: (String) -> String): File {
+        val dir = File(ctx.cacheDir, "exports").apply { mkdirs() }
+        dir.listFiles()?.forEach { it.delete() }
+        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date(System.currentTimeMillis()))
+        val file = File(dir, "batterypulse_apps_$stamp.csv")
+        val header = listOf(
+            R.string.col_app, R.string.col_package, R.string.col_minutes, R.string.col_share_pct, R.string.col_opens,
+            R.string.col_longest_min, R.string.col_active_days, R.string.col_last_used, R.string.col_drain_pct
+        ).map { ctx.getString(it) }
+        val rows = report.apps.map { a ->
+            listOf(
+                label(a.pkg), a.pkg, Math.round(a.fgMs / 6_000.0) / 10.0,
+                if (report.totalMs > 0L) Math.round(a.fgMs * 1000.0 / report.totalMs) / 10.0 else null,
+                a.launches, Math.round(a.longestMs / 6_000.0) / 10.0, a.activeDays, Fmt.dateTime(a.lastUsedMs),
+                a.drainPct?.let { Math.round(it * 100.0) / 100.0 },
+            )
+        }
+        writeCsv(file, header, rows)
         return file
     }
 

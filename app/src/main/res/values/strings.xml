@@ -337,4 +337,51 @@
     <string name="setup_how_title">How tracking stays alive</string>
     <string name="setup_how_desc">A foreground service, a restart alarm every 10 minutes, a periodic background job that survives reboots, an automatic restart when the app is swiped away, and a start after the phone reboots.</string>
     <string name="set_open_setup">Open setup checklist</string>
+
+    <!-- 0.05: app usage -->
+    <string name="tab_apps">Apps</string>
+    <string name="apps_title">App usage</string>
+    <string name="apps_perm_title">Allow usage access</string>
+    <string name="apps_perm_desc">To show which apps you use and for how long, Android needs you to grant Usage access. BatteryPulse only reads which app is on the screen and when. Nothing leaves the phone. This is a different permission from the optional device-administrator role, which gives no access to app usage.</string>
+    <string name="apps_perm_button">Open usage access settings</string>
+    <string name="apps_no_data">No app usage recorded for this period yet. Use the phone for a while, or pick a longer period.</string>
+    <string name="apps_stat_time">Screen time in apps</string>
+    <string name="apps_stat_unlocks">Unlocks</string>
+    <string name="apps_stat_apps">Apps used</string>
+    <string name="apps_stat_screen_on">Screen turned on</string>
+    <string name="apps_stat_per_day">%1$s per day</string>
+    <string name="apps_sec_daily">Daily use (hours)</string>
+    <string name="apps_sec_daily_min">Daily use (minutes)</string>
+    <string name="apps_sec_hours">When you use the phone (minutes per hour)</string>
+    <string name="apps_sec_top">Most used apps</string>
+    <string name="apps_row_sub">%1$s of use · opened %2$d times</string>
+    <string name="apps_sec_drain">Estimated battery use by app</string>
+    <string name="apps_drain_hint" formatted="false">An estimate: each 1% of battery lost is shared between the apps that were on the screen at that time, and screen time counts several times more than idle time. It cannot see what runs in the background.</string>
+    <string name="apps_drain_idle">No app on screen (idle)</string>
+    <string name="apps_drain_total">Battery counted</string>
+    <string name="apps_detail_total">Time in the app</string>
+    <string name="apps_detail_share">Share of all app use</string>
+    <string name="apps_detail_opens">Times opened</string>
+    <string name="apps_detail_avg">Average stretch of use</string>
+    <string name="apps_detail_longest">Longest stretch</string>
+    <string name="apps_detail_days">Days used</string>
+    <string name="apps_detail_last">Last used</string>
+    <string name="apps_detail_drain">Estimated battery use</string>
+    <string name="apps_detail_drain_h">Battery per hour of use</string>
+    <string name="apps_share_csv">Share app summary (CSV)</string>
+    <string name="apps_track_switch">Track app usage</string>
+    <string name="apps_track_desc">Reads the usage statistics every 15 minutes and keeps them in the app’s own database, so they last longer than the week Android keeps.</string>
+    <string name="apps_clear">Delete app usage data</string>
+    <string name="apps_clear_confirm">Delete all stored app usage? The battery history is not affected.</string>
+    <string name="col_app">App</string>
+    <string name="col_package">Package</string>
+    <string name="col_minutes">Minutes</string>
+    <string name="col_share_pct">Share (%)</string>
+    <string name="col_opens">Opens</string>
+    <string name="col_longest_min">Longest (min)</string>
+    <string name="col_active_days">Days used</string>
+    <string name="col_last_used">Last used</string>
+    <string name="col_drain_pct">Battery (%)</string>
+    <string name="setup_usage_title">App usage access (optional)</string>
+    <string name="setup_usage_desc">Lets the Apps tab show which apps you use and for how long. Only the app on the screen and its time are read; nothing leaves the phone. The device-administrator role does not give this access.</string>
 </resources>

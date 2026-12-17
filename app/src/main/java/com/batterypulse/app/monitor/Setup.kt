@@ -24,6 +24,8 @@ data class SetupState(
     val oemAggressive: Boolean = false,
     /** The user confirmed they already enabled the maker's autostart / app-launch option. */
     val oemDone: Boolean = false,
+    /** The "usage access" permission for the Apps tab (optional). */
+    val usageAccess: Boolean = false,
     /** True when the service should be running but has stopped writing heartbeats. */
     val trackingStale: Boolean = false,
     /** Milliseconds since the last heartbeat, 0 when none was ever written. */
@@ -71,6 +73,7 @@ object SetupCheck {
             deviceAdmin = KeepAliveAdmin.isActive(ctx),
             oemAggressive = Oem.isAggressive(),
             oemDone = app?.settings?.oemDone ?: false,
+            usageAccess = UsageCollector.hasAccess(ctx),
             trackingStale = monitoring && hb > 0L && now - hb > KeepAlive.STALE_MS,
             heartbeatAgeMs = if (hb > 0L) (now - hb).coerceAtLeast(0L) else 0L,
         )

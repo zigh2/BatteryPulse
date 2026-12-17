@@ -115,6 +115,7 @@ class MonitorService : Service() {
             io.execute {
                 if (snap != null) handleBattery(snap, now)
                 app.settings.lastHeartbeat = now
+                UsageCollector.syncIfDue(this@MonitorService)
                 maybeWeeklyReport(now)
             }
             ui.postDelayed(this, TICK_MS)
